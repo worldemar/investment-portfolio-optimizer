@@ -40,6 +40,33 @@ def report_errors_in_portfolios(
     return num_errors
 
 
+def save_circles_txt(
+        circles: list[dict[str, dict]],
+        xlabel: str = None,
+        ylabel: str = None,
+        title: str = None,
+        directory: str = '.',
+        filename: str = 'plot'):
+    """Dump the exact circle payloads that would be drawn, one JSON array per
+    line, in draw order. Fully deterministic (no timestamps, no paths) so two
+    runs / two pipelines can be compared with diff; the legacy pipeline's draw
+    order among coincident circles varies between runs, so consistency tests
+    compare SORTED lines (set equality), while a plain diff additionally
+    checks z-order."""
+    import json
+    makedirs(directory, exist_ok=True)
+    path = os_path_join(directory, filename + '.txt')
+    with open(path, 'w', encoding='utf-8', newline='\n') as txt_file:
+        txt_file.write(f'# title={title!r} xlabel={xlabel!r} ylabel={ylabel!r}\n')
+        for circle in circles:
+            txt_file.write(json.dumps(
+                [repr(circle['x']), repr(circle['y']), circle['size'],
+                 circle['linewidth'], circle['marker'],
+                 [repr(c) for c in circle['color']], circle['text']],
+                ensure_ascii=False) + '\n')
+    logging.info('ready: %s', path)
+
+
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-statements

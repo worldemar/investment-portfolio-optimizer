@@ -108,6 +108,12 @@ def _parse_args(argv=None):
     parser.add_argument(
         '--chunk', type=int, default=2**16,
         help='chunk size for data pipeline')
+    parser.add_argument(
+        '--output-txt', default=None, metavar='DIRECTORY',
+        help='instead of plots, save deterministic text dumps of the exact '
+             'circles data (one JSON array per line, in draw order) to this '
+             'directory; usable as golden files to verify big rewrites '
+             'compare only data, not pixels')
     args = parser.parse_args()
     args.years = year_selectors[args.years]
     return args
@@ -223,6 +229,7 @@ def main(argv):
                 'edge_layers': cmdline_args.edge,
                 'color_map': colored_assets,
                 'plots_directory': cmdline_args.plot_dir,
+                'output_txt_directory': cmdline_args.output_txt,
             }
         ))
 

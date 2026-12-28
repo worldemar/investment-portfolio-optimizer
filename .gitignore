@@ -171,3 +171,6 @@ config_returns.csv
 moex/*.json
 # import result
 moex/*.csv
+
+# consistency-test scratch dirs
+test/.work.*
