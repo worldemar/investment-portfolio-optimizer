@@ -1,2 +1,4 @@
 matplotlib==3.10.8
+numpy==2.5.5
 pyhull==2015.2.1
+scipy==1.18.1

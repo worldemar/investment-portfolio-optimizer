@@ -16,12 +16,14 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import json
 import logging
 from os import makedirs
 from os.path import exists
 from os.path import join as os_path_join
 from io import StringIO
 import importlib
+import numpy
 from modules.portfolio import Portfolio
 
 
@@ -40,6 +42,8 @@ def report_errors_in_portfolios(
     return num_errors
 
 
+# pylint: disable=too-many-arguments
+# pylint: disable=too-many-positional-arguments
 def save_circles_txt(
         circles: list[dict[str, dict]],
         xlabel: str = None,
@@ -53,14 +57,20 @@ def save_circles_txt(
     order among coincident circles varies between runs, so consistency tests
     compare SORTED lines (set equality), while a plain diff additionally
     checks z-order."""
-    import json
     makedirs(directory, exist_ok=True)
+
+    def q(value):
+        '''canonical float repr on the float32 grid: simulated portfolios reach
+        the plot through float32 (de)serialization already; static portfolios
+        carry raw float64 whose last-bit noise differs between platforms
+        (libm/FMA), which must not make the golden files platform-dependent'''
+        return repr(float(numpy.float32(value)))
     path = os_path_join(directory, filename + '.txt')
     with open(path, 'w', encoding='utf-8', newline='\n') as txt_file:
         txt_file.write(f'# title={title!r} xlabel={xlabel!r} ylabel={ylabel!r}\n')
         for circle in circles:
             txt_file.write(json.dumps(
-                [repr(circle['x']), repr(circle['y']), circle['size'],
+                [q(circle['x']), q(circle['y']), circle['size'],
                  circle['linewidth'], circle['marker'],
                  [repr(c) for c in circle['color']], circle['text']],
                 ensure_ascii=False) + '\n')
@@ -205,3 +215,4 @@ def draw_circles_with_tooltips(
     tree.insert(0, element_tree.XML(script))
     element_tree.ElementTree(tree).write(os_path_join(directory, filename + '.svg'))
     logging.info('ready: %s', os_path_join(directory, filename + ".svg"))
+    plt.close('all')

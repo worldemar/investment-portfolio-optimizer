@@ -28,6 +28,8 @@ from multiprocessing import Pipe
 from modules import data_output
 from modules import data_source
 from modules import data_filter
+from modules import hull_filter
+from modules import simulate_numpy
 from modules.portfolio import Portfolio
 from modules.plotter import plotter_process_func
 from modules.simulator import simulator_process_func
@@ -109,11 +111,14 @@ def _parse_args(argv=None):
         '--chunk', type=int, default=2**16,
         help='chunk size for data pipeline')
     parser.add_argument(
+        '--pipeline', choices=['fast', 'legacy'], default='fast',
+        help='fast: single-process numpy vectorized simulation and filtering; '
+             'legacy: multiprocessing pipes + per-graph plotter processes')
+    parser.add_argument(
         '--output-txt', default=None, metavar='DIRECTORY',
         help='instead of plots, save deterministic text dumps of the exact '
              'circles data (one JSON array per line, in draw order) to this '
-             'directory; usable as golden files to verify big rewrites '
-             'compare only data, not pixels')
+             'directory; usable to diff pipelines/runs without comparing images')
     args = parser.parse_args()
     args.years = year_selectors[args.years]
     return args
@@ -192,6 +197,11 @@ def main(argv):
         static_portfolios_aligned_to_market))
     logging.info('%d static portfolios will be plotted on all graphs', len(static_portfolios_simulated))
 
+    if cmdline_args.pipeline == 'fast':
+        _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
+                           static_portfolios_simulated, colored_assets, coords_tuples, time_start)
+        return
+
     process_wait_list = []
 
     logging.info('+%.2fs :: preparing portfolio simulation data pipeline...', time.time() - time_start)
@@ -240,6 +250,80 @@ def main(argv):
 
     deque(map(Process.join, process_wait_list), 0)
     logging.info('+%.2fs :: graphs ready', time.time() - time_start)
+
+
+# pylint: disable=too-many-locals
+# pylint: disable=too-many-arguments
+# pylint: disable=too-many-positional-arguments
+def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
+                       static_portfolios_simulated, colored_assets, coords_tuples, time_start):
+    """Single-process numpy pipeline: simulate all allocations as one matrix,
+    filter with multilayer convex hull per coordinate pair, render with the
+    same matplotlib code path as the legacy pipeline."""
+    # pylint: disable=import-outside-toplevel
+    import numpy
+    time_sim_start = time.time()
+    allocations = simulate_numpy.allocations_matrix(len(market_assets), cmdline_args.precision)
+    logging.info('+%.2fs :: %s allocations generated',
+                 time.time() - time_start, f'{allocations.shape[0]:,}')
+    stats = simulate_numpy.simulate_stats(allocations, market_yearly_gain, cmdline_args.years)
+    logging.info('+%.2fs :: simulated %s portfolios (vectorized), %d year ranges',
+                 time.time() - time_start, f'{stats.shape[0]:,}',
+                 len(simulate_numpy.year_range_index_slices(
+                     sorted(market_yearly_gain.keys()), cmdline_args.years)))
+    num_assets = (allocations != 0).sum(axis=1)
+
+    for coord_pair in coords_tuples:
+        # PortfolioXYTuplePoint stored (stat[y], stat[x]) — keep same axes for hull
+        xy = numpy.column_stack((stats[:, _stat_column(coord_pair[0])],
+                                 stats[:, _stat_column(coord_pair[1])])
+                                ).astype(numpy.float64)
+        kept_indices = hull_filter.multilayer_hull_indices(
+            xy, num_assets, cmdline_args.hull, cmdline_args.edge)
+        portfolios_for_plot = [
+            Portfolio.from_row(stats[row].tolist(),
+                               [int(w) for w in allocations[row]], market_assets)
+            for row in kept_indices]
+        portfolios_for_plot.extend(static_portfolios_simulated)
+        portfolios_for_plot.sort(key=lambda x: -x.number_of_assets())
+        plot_circles = list(map(
+            partial(Portfolio.plot_circle_data,
+                    coord_pair=coord_pair, color_map=colored_assets),
+            portfolios_for_plot))
+        if cmdline_args.output_txt:
+            data_output.save_circles_txt(
+                circles=plot_circles,
+                xlabel=coord_pair[1],
+                ylabel=coord_pair[0],
+                title=f'{coord_pair[0]} vs {coord_pair[1]}',
+                directory=cmdline_args.output_txt,
+                filename=f'{coord_pair[0]} - {coord_pair[1]}',
+            )
+        else:
+            data_output.draw_circles_with_tooltips(
+                circles=plot_circles,
+                xlabel=coord_pair[1],
+                ylabel=coord_pair[0],
+                title=f'{coord_pair[0]} vs {coord_pair[1]}',
+                directory=cmdline_args.plot_dir,
+                filename=f'{coord_pair[0]} - {coord_pair[1]}',
+                asset_color_map=colored_assets,
+            )
+    logging.info('+%.2fs :: graphs ready (fast pipeline, simulation took %.2fs)',
+                 time.time() - time_start, time.time() - time_sim_start)
+
+
+def _stat_column(stat_name):
+    return {
+        Portfolio.STAT_GAIN: simulate_numpy.COL_GAIN,
+        Portfolio.STAT_POP_PERCENT: simulate_numpy.COL_POP_PERCENT,
+        Portfolio.STAT_DIP_PERCENT: simulate_numpy.COL_DIP_PERCENT,
+        Portfolio.STAT_CAGR_PERCENT: simulate_numpy.COL_CAGR_PERCENT,
+        Portfolio.STAT_VARIANCE: simulate_numpy.COL_VARIANCE,
+        Portfolio.STAT_STDDEV: simulate_numpy.COL_STDDEV,
+        Portfolio.STAT_SHARPE: simulate_numpy.COL_SHARPE,
+        Portfolio.STAT_ULCER_PERCENT: simulate_numpy.COL_ULCER_PERCENT,
+    }[stat_name]
 
 
 if __name__ == '__main__':
