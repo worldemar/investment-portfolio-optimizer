@@ -164,8 +164,11 @@ result/*
 
 # configs
 config_*.json
+# but frozen test fixtures under test/ are committed data, not working configs
+!test/**/config_*.json
 # YoY returns data
 config_returns.csv
+!test/**/config_returns.csv
 
 # configs
 moex/*.json
