@@ -191,6 +191,58 @@ class TestCli:
         assert 'Год'.encode('utf-8') in fake_stdout.buffer.getvalue()
 
 
+class TestTickerSource:
+
+    """Tests for annualized /data ticker JSON columns (the MREFTR path)."""
+
+    TICKER_JSON = json.dumps([
+        {'date': '2022-12-30', 'close': 100.0},
+        {'date': '2023-06-01', 'close': -1.0},
+        {'date': '2023-12-29', 'close': 110.0},
+        {'date': '2024-12-30', 'close': 121.0},
+    ])
+
+    def test_annualization_skips_first_year_and_bad_closes(self):
+        result = emit.ticker_annual_returns(self.TICKER_JSON)
+        assert sorted(result) == ['2023', '2024']
+        assert result['2023'] == pytest.approx(10.0)
+        assert result['2024'] == pytest.approx(10.0)
+
+    def test_enrich_and_render_real_mode(self, tmp_path):
+        (tmp_path / 'tickers').mkdir()
+        (tmp_path / 'tickers/X.json').write_text(self.TICKER_JSON, encoding='utf-8')
+        table = {'2023': {'inflation_rub_growth': 10.0}, '2024': {'inflation_rub_growth': 5.0}}
+        config = {'period_header': 'Год',
+                  'columns': [{'name': 'X', 'column': 'json:X', 'ticker': 'X'}]}
+        enriched = emit.enrich_with_ticker_data(config, table, tmp_path)
+        lines = emit.render_csv(config, enriched, real=True).strip().split('\n')
+        # 2023: 1.10/1.10-1 = 0.00%, 2024: 1.10/1.05-1 = 4.76%
+        assert lines[1:] == ['2023,0.00%', '2024,4.76%']
+
+    def test_missing_ticker_file_names_the_sync_command(self, tmp_path):
+        config = {'columns': [{'name': 'X', 'column': 'json:X', 'ticker': 'X'}]}
+        with pytest.raises(FileNotFoundError, match='sync'):
+            emit.enrich_with_ticker_data(config, {}, tmp_path)
+
+    def test_repo_mreftr_projection(self):
+        """The shipped demo config projects real MREFTR years from the committed cache."""
+        config = json.loads((DEFAULT_CONFIG.parent / 'config_sources_mreftr.json')
+                            .read_text(encoding='utf-8'))
+        annual_text = (DEFAULT_CACHE / 'annual_assets.csv').read_text(encoding='utf-8')
+        _, table = emit.load_annual_table(annual_text)
+        table = emit.enrich_with_ticker_data(config, table, DEFAULT_CACHE)
+        text = emit.render_csv(config, table, real=False)
+        parsed = emit.parse_percent_csv(text)
+        # incomplete 2026 has no inflation baseline in the annual table and is dropped
+        assert sorted(parsed) == ['2024', '2025']
+        direct = emit.ticker_annual_returns(
+            (DEFAULT_CACHE / 'tickers' / 'MREFTR.json').read_text(encoding='utf-8'))
+        assert '2026' in direct  # the year exists upstream...
+        for year in sorted(parsed):
+            assert parsed[year]['Фонды недвижимости РФ (ПД)'] == pytest.approx(
+                direct[year], abs=0.01)
+
+
 class TestAgainstHandmadeCsv:
 
     """The committed cache must reproduce Maru's handmade config_returns.csv."""

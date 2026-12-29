@@ -54,6 +54,7 @@ def _emit_text(args: argparse.Namespace) -> tuple[str, dict]:
     config = load_config(args.config)
     annual_text = (args.cache / sync_module.ANNUAL_CACHE_NAME).read_text(encoding='utf-8')
     _, table = emit.load_annual_table(annual_text)
+    table = emit.enrich_with_ticker_data(config, table, args.cache)
     return emit.render_csv(config, table, real=not args.nominal), config
 
 

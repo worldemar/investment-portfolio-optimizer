@@ -1,0 +1,3 @@
+# importer caches and generated configs are canonical LF regardless of platform
+capital_gain/cache/** text eol=lf
+capital_gain/*.json text eol=lf

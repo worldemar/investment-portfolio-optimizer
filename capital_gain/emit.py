@@ -20,13 +20,56 @@
 
 The projection is fully offline and deterministic: given the same cache files
 and config it produces byte-identical output. No network access happens here.
+
+Two column source kinds are supported:
+- wasm annual table columns (default): `"column": "mcftr_rub_growth"`;
+- daily price JSONs synced into cache/tickers: `"ticker": "MREFTR"`, annualized
+  as last-positive-close-of-year over last-positive-close-of-previous-year,
+  the same rule the site uses for its annual figures.
 """
 
 import csv
 import io
+import json
+from pathlib import Path
 
 INFLATION_COLUMN = 'inflation_rub_growth'
 FX_COLUMN = 'usdrub_growth'
+TICKERS_DIR = 'tickers'
+
+
+def ticker_annual_returns(json_text: str) -> dict[str, float]:
+    """Annual nominal percent returns from a daily ``/data`` price JSON.
+
+    Uses the last positive close of each calendar year; the first year without a
+    previous-year baseline produces no return (the site applies the same rule).
+    """
+    rows = json.loads(json_text)
+    closes: dict[str, float] = {}
+    for row in sorted(rows, key=lambda r: r['date']):
+        close = row.get('close')
+        if close and close > 0:
+            closes[row['date'][:4]] = float(close)
+    years = sorted(closes)
+    return {current: (closes[current] / closes[previous] - 1.0) * 100.0
+            for previous, current in zip(years, years[1:])}
+
+
+def enrich_with_ticker_data(config: dict, table: dict, cache_dir: Path) -> dict:
+    """Copy table and inject annual returns for every column that declares a ticker source."""
+    enriched = {year: dict(values) for year, values in table.items()}
+    for column in config['columns']:
+        ticker = column.get('ticker')
+        if not ticker:
+            continue
+        path = cache_dir / TICKERS_DIR / f'{ticker}.json'
+        if not path.exists():
+            raise FileNotFoundError(
+                f'ticker {ticker!r} is used by column {column["name"]!r} but '
+                f'{path} is missing - run `python -m capital_gain sync` first')
+        for year, value in ticker_annual_returns(path.read_text(encoding='utf-8')).items():
+            enriched.setdefault(year, {})[column['column']] = value
+    return enriched
 
 
 def load_annual_table(csv_text: str) -> tuple[list[str], dict[str, dict[str, float]]]:

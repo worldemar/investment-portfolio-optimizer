@@ -78,8 +78,8 @@ def sync_wasm(config: dict, cache_dir: Path, fetcher=default_fetcher) -> dict:
     _record(manifest, ANNUAL_CACHE_NAME, url, annual.encode('utf-8'))
     _record(manifest, MONTHLY_CACHE_NAME, url, monthly.encode('utf-8'))
     manifest['wasm_sha256'] = wasm_sha
-    (cache_dir / ANNUAL_CACHE_NAME).write_text(annual, encoding='utf-8')
-    (cache_dir / MONTHLY_CACHE_NAME).write_text(monthly, encoding='utf-8')
+    (cache_dir / ANNUAL_CACHE_NAME).write_text(annual, encoding='utf-8', newline='\n')
+    (cache_dir / MONTHLY_CACHE_NAME).write_text(monthly, encoding='utf-8', newline='\n')
     return manifest
 
 
@@ -101,5 +101,5 @@ def sync(config: dict, cache_dir: Path, fetcher=default_fetcher) -> Path:
     sync_tickers(config, cache_dir, manifest, fetcher)
     manifest_path = cache_dir / MANIFEST_NAME
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n',
-                             encoding='utf-8')
+                             encoding='utf-8', newline='\n')
     return manifest_path

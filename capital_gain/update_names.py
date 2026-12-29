@@ -69,7 +69,8 @@ def main(bundle_path: str) -> int:
         for slug, name in names.items()
     }
     out = PACKAGE_DIR / 'names.json'
-    out.write_text(json.dumps(combined, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    out.write_text(json.dumps(combined, indent=2, ensure_ascii=False) + '\n', encoding='utf-8',
+                   newline='\n')
     print(f'{out}: {len(combined)} assets')
     return 0
 

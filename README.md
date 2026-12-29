@@ -56,6 +56,13 @@ Check PNG and SVG graphs in `result` folder for all portfolios performances.
 the site, to label graph legends like `REALTY - Жильё в РФ`; regenerate with
 `python capital_gain/update_names.py <downloaded-bundle.js>`.
 
+Columns can also come from daily price JSONs: list the ticker in `live_tickers`
+(downloaded into `cache/tickers/` by `sync`) and add `"ticker": "MREFTR"` to a column.
+Such columns are annualized as last-close-of-year over last-close-of-previous-year,
+so their history length equals the ticker's (e.g. [config_sources_mreftr.json](capital_gain/config_sources_mreftr.json)
+adds Moscow Exchange real estate funds index TR - rental income included - but its
+full years are only 2024..2025, which shortens the whole projection).
+
 ### What does it actually do?
 
 Script will generate all possible investment portfolios with every asset allocated from 0 to 100% stepping according to `--precision` parameter.
