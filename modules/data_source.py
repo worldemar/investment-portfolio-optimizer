@@ -17,11 +17,6 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import csv
-from concurrent.futures import ThreadPoolExecutor
-from functools import partial
-from itertools import islice
-from itertools import batched
-from modules.portfolio import Portfolio
 
 
 def all_possible_allocations(assets_n: int, step: int):
@@ -58,38 +53,6 @@ def all_possible_allocations(assets_n: int, step: int):
         allocation_sum=0)
 
 
-# pylint: disable=too-many-arguments
-# pylint: disable=too-many-locals
-# pylint: disable=too-many-positional-arguments
-def allocation_slice_simulate_and_feed_to_sink(
-        slice_idx, slice_size,
-        assets, percentage_step,
-        year_range_selector_func, asset_gain_per_year,
-        sink, chunk_size):
-    portfolios_sent = 0
-    with ThreadPoolExecutor() as thread_executor:
-        possible_allocations_gen = all_possible_allocations(len(assets), percentage_step)
-        gen_slice_allocations = islice(possible_allocations_gen, slice_idx * slice_size, (slice_idx + 1) * slice_size)
-        gen_portfolios = map(
-            partial(Portfolio, assets=assets),
-            gen_slice_allocations)
-        gen_simulateds = map(
-            partial(Portfolio.simulated,
-                    year_range_selector_func=year_range_selector_func,
-                    asset_gain_per_year=asset_gain_per_year),
-            gen_portfolios)
-        gen_serializations = map(Portfolio.serialize, gen_simulateds)
-        send_task = None
-        for batch in batched(gen_serializations, chunk_size):
-            if send_task is not None:
-                send_task.result()
-            send_task = thread_executor.submit(sink.send_bytes, b''.join(batch))
-            portfolios_sent += len(batch)
-        if send_task is not None:
-            send_task.result()
-    return portfolios_sent
-
-
 def read_capitalgain_csv_data(filename):
     yearly_gain = {}  # year, ticker = cash multiplier
     # read csv values from tickers.csv
@@ -105,8 +68,3 @@ def read_capitalgain_csv_data(filename):
             yearly_gain[str(row[0])][i - 1] = \
                 float(row[i].replace('%', '')) / 100 + 1
     return assets, yearly_gain
-
-
-# pylint: disable=too-few-public-methods
-class DataStreamFinished:
-    pass

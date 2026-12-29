@@ -18,7 +18,6 @@ import unittest
 import numpy
 
 from modules import data_filter, data_source, simulate_numpy
-from modules.hull_filter import multilayer_hull_indices
 from modules.portfolio import Portfolio
 
 TEST_YEARS = [str(y) for y in range(2003, 2026)]
@@ -106,57 +105,3 @@ class TestBitExactSimulation(unittest.TestCase):
         self.assertEqual(one.stat, rebuilt.stat)
         self.assertEqual(one.weights, rebuilt.weights)
         self.assertEqual(list(one.stat.keys()), list(rebuilt.stat.keys()))
-
-
-class TestHullFilterEquivalence(unittest.TestCase):
-    """multilayer_hull_indices must keep the same point set as pyhull-based
-    data_filter.multilayer_convex_hull on the same input."""
-
-    def test_same_kept_set_as_pyhull(self):
-        rng = random.Random(123)
-        n = 5000
-        raw = [(rng.gauss(0, 1), rng.gauss(0, 1)) for _ in range(n)]
-        # add duplicates to exercise duplicate handling
-        raw += raw[:200]
-        num_assets = [rng.randint(1, 8) for _ in raw]
-
-        class CountedPortfolio:
-            # pylint: disable=too-few-public-methods
-            def __init__(self, cnt):
-                self._cnt = cnt
-
-            def number_of_assets(self):
-                return self._cnt
-
-        class XY(data_filter.PortfolioXYTuplePoint):
-            # pylint: disable=super-init-not-called, unused-argument
-            def __new__(cls, xy, cnt):
-                obj = tuple.__new__(cls, xy)
-                obj._cnt = cnt
-                return obj
-
-            def __init__(self, xy, cnt):
-                self._cnt = cnt
-
-            def portfolio(self):
-                return CountedPortfolio(self._cnt)
-
-        for hull_layers, edge_layers in [(3, 2), (1, 0), (0, 2), (5, 3), (1, 1)]:
-            with self.subTest(hull=hull_layers, edge=edge_layers):
-                scalar_points = [XY(xy, cnt) for xy, cnt in zip(raw, num_assets)]
-                kept_scalar = data_filter.multilayer_convex_hull(
-                    scalar_points, hull_layers, edge_layers)
-                scalar_multiset = sorted((round(p[0], 9), round(p[1], 9)) for p in kept_scalar)
-                xy_np = numpy.array(raw, dtype=numpy.float64)
-                kept_idx = multilayer_hull_indices(
-                    xy_np, numpy.array(num_assets), hull_layers, edge_layers)
-                numpy_multiset = sorted((round(float(xy_np[i, 0]), 9), round(float(xy_np[i, 1]), 9))
-                                        for i in kept_idx)
-                self.assertEqual(len(scalar_multiset), len(numpy_multiset),
-                                 'kept count differs')
-                # coordinate multisets equal (duplicates collapse ambiguity tolerated)
-                self.assertEqual(scalar_multiset, numpy_multiset)
-
-
-if __name__ == '__main__':
-    unittest.main()

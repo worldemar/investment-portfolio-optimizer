@@ -26,16 +26,12 @@ import argparse
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
-from multiprocessing import Process
-from multiprocessing import Pipe
 from modules import data_output
 from modules import data_source
 from modules import data_filter
 from modules import hull_filter
 from modules import simulate_numpy
 from modules.portfolio import Portfolio
-from modules.plotter import plotter_process_func
-from modules.simulator import simulator_process_func
 from modules.colors import ticker_color
 
 
@@ -122,13 +118,6 @@ def _parse_args(argv=None):
     parser.add_argument(
         '--plot-dir', default='result',
         help='path to directory ta save plots')
-    parser.add_argument(
-        '--chunk', type=int, default=2**16,
-        help='chunk size for data pipeline')
-    parser.add_argument(
-        '--pipeline', choices=['fast', 'legacy'], default='fast',
-        help='fast: single-process numpy vectorized simulation and filtering; '
-             'legacy: multiprocessing pipes + per-graph plotter processes')
     parser.add_argument(
         '--output-txt', default=None, metavar='DIRECTORY',
         help='instead of plots, save deterministic text dumps of the exact '
@@ -219,59 +208,8 @@ def main(argv):
         static_portfolios_aligned_to_market))
     logging.info('%d static portfolios will be plotted on all graphs', len(static_portfolios_simulated))
 
-    if cmdline_args.pipeline == 'fast':
-        _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
-                           static_portfolios_simulated, colored_assets, coords_tuples, time_start)
-        return
-
-    process_wait_list = []
-
-    logging.info('+%.2fs :: preparing portfolio simulation data pipeline...', time.time() - time_start)
-    simulated_source, simulated_sink = Pipe(duplex=False)
-    process_wait_list.append(Process(
-        target=simulator_process_func,
-        kwargs={
-            'assets': market_assets,
-            'percentage_step': cmdline_args.precision,
-            'year_range_selector_func': cmdline_args.ranges,
-            'asset_gain_per_year': market_yearly_gain,
-            'sink': simulated_sink,
-            'chunk_size': cmdline_args.chunk,
-        }
-    ))
-    coodr_pair_pipes = {
-        coord_pair: dict(zip(('source', 'sink'), Pipe(duplex=False))) for coord_pair in coords_tuples
-    }
-    process_wait_list.append(Process(
-        target=data_filter.queue_multiplexer,
-        kwargs={
-            'source': simulated_source,
-            'sinks': list(pipe['sink'] for pipe in coodr_pair_pipes.values()),
-        }
-    ))
-    for coord_pair in coords_tuples:
-        process_wait_list.append(Process(
-            target=plotter_process_func,
-            kwargs={
-                'assets': market_assets,
-                'source': coodr_pair_pipes[coord_pair]['source'],
-                'persistent_portfolios': static_portfolios_simulated,
-                'coord_pair': coord_pair,
-                'hull_layers': cmdline_args.hull,
-                'edge_layers': cmdline_args.edge,
-                'color_map': colored_assets,
-                'plots_directory': cmdline_args.plot_dir,
-                'output_txt_directory': cmdline_args.output_txt,
-            }
-        ))
-
-    logging.info('+%.2fs :: data pipeline prepared', time.time() - time_start)
-
-    deque(map(Process.start, process_wait_list), 0)
-    logging.info('+%.2fs :: all processes started', time.time() - time_start)
-
-    deque(map(Process.join, process_wait_list), 0)
-    logging.info('+%.2fs :: graphs ready', time.time() - time_start)
+    _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
+                       static_portfolios_simulated, colored_assets, coords_tuples, time_start)
 
 
 # pylint: disable=too-many-locals
@@ -280,8 +218,8 @@ def main(argv):
 def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
                        static_portfolios_simulated, colored_assets, coords_tuples, time_start):
     """Single-process numpy pipeline: simulate all allocations as one matrix,
-    filter with multilayer convex hull per coordinate pair, render with the
-    same matplotlib code path as the legacy pipeline."""
+    filter with multilayer convex hull per coordinate pair, render in worker
+    processes."""
     # pylint: disable=import-outside-toplevel
     import numpy
     time_sim_start = time.time()
