@@ -90,15 +90,15 @@ class TestEmit:
 
     def test_real_mode_math_and_format(self):
         text = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=True)
-        assert text.startswith('Год,A,G\r\n')
-        lines = text.strip().split('\r\n')
+        assert text.startswith('Год,A,G\n')
+        lines = text.strip().split('\n')
         # 2020: (1.20 / 1.05 - 1) = 14.29%; gold: (1.01*1.10 / 1.05 - 1) = 5.81%
         assert lines[1] == '2020,14.29%,5.81%'
         # near-zero value must not be rendered as -0.00
         assert lines[2].startswith('2021,0.00%,')
 
     def test_nominal_mode(self):
-        lines = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=False).strip().split('\r\n')
+        lines = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=False).strip().split('\n')
         # gold nominal in RUB: (1.01 * 1.10 - 1) = 11.10%
         assert lines[1] == '2020,20.00%,11.10%'
 
@@ -178,7 +178,7 @@ class TestCli:
         first = out.read_bytes()
         assert main(base + ['emit', '--output', str(out)]) == 0
         assert out.read_bytes() == first
-        assert b'\r\n' in first
+        assert b'\r\n' not in first  # unix LF endings keep diff quiet
 
     def test_emit_stdout_survives_cp1252_console(self, tmp_path, monkeypatch):
         paths = make_fixture_cache(tmp_path)

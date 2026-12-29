@@ -76,7 +76,11 @@ def available_years(table: dict[str, dict[str, float]], columns: list[dict]) -> 
 
 
 def render_csv(config: dict, table: dict[str, dict[str, float]], *, real: bool = True) -> str:
-    """Render config_returns.csv text (CRLF, two decimals, percent sign) from the annual table."""
+    """Render config_returns.csv text (LF, two decimals, percent sign) from the annual table.
+
+    Unix LF endings on purpose: Windows CRLF makes plain `diff` noisy. Readers use
+    universal newlines, so both endings parse identically.
+    """
     columns = config['columns']
     names = [column['name'] for column in columns]
     lines = [config.get('period_header', 'Год') + ',' + ','.join(names)]
@@ -101,7 +105,7 @@ def render_csv(config: dict, table: dict[str, dict[str, float]], *, real: bool =
                 result = 0.0
             cells.append(f'{result:.2f}%')
         lines.append(year + ',' + ','.join(cells))
-    return '\r\n'.join(lines) + '\r\n'
+    return '\n'.join(lines) + '\n'
 
 
 def parse_percent_csv(csv_text: str) -> dict[str, dict[str, float]]:
