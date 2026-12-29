@@ -8,7 +8,7 @@
             "name": "Debug: Optimizer",
             "type": "debugpy",
             "request": "launch",
-            "program": "optimizer.py",
+            "module": "modules.optimizer",
             "console": "integratedTerminal",
             "env": {
                 "PYDEVD_DISABLE_FILE_VALIDATION" : "1",
@@ -19,7 +19,6 @@
                 "--edge=2",
                 "--ranges=all-to-all",
                 "--plot-dir=result",
-                // "--config-returns=configs/config_returns.csv",
                 // "--min",
                 // "--max",
             ]

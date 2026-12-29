@@ -107,13 +107,13 @@ def _parse_args(argv=None):
     )
 
     parser.add_argument(
-        '--config-colors', default='config_colors.json',
+        '--config-colors', default='configs/config_colors.json',
         help='path to json with color map for assets')
     parser.add_argument(
-        '--config-portfolios', default='config_portfolios.json',
+        '--config-portfolios', default='configs/config_portfolios.json',
         help='path to json with static portfolios')
     parser.add_argument(
-        '--config-returns', default='config_returns.csv',
+        '--config-returns', default='configs/config_returns.csv',
         help='path to csv with yearly returns for assets')
     parser.add_argument(
         '--plot-dir', default='result',

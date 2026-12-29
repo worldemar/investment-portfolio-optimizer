@@ -8,7 +8,7 @@ new parallelization) verifiable by a fast text diff.
 ## How it works
 
 - `test/consistency_test.py` is a plain pytest unit test per case: each case
-  runs `optimizer.py --output-txt DIR` in a subprocess (one `.txt` per graph:
+  runs `python -m modules.optimizer --output-txt DIR` in a subprocess (one `.txt` per graph:
   a header line plus one JSON array per plotted circle — deterministic, no
   timestamps, no paths) and byte-compares the dumps with the committed
   `test/reference-data/<case>/`.
@@ -45,13 +45,13 @@ new parallelization) verifiable by a fast text diff.
 
 ## Honest coverage (subprocess runs included)
 
-The consistency cases run `optimizer.py` in subprocesses; plain `pytest --cov`
+The consistency cases run the optimizer in subprocesses; plain `pytest --cov`
 does not see them. coverage.py ships a .pth hook that activates measurement in
 any process started with `COVERAGE_PROCESS_START` pointing at `.coveragerc`,
 and this repo's config sets `parallel = true` so the data files merge:
 
     COVERAGE_PROCESS_START=.coveragerc uv run --with coverage pytest \
-        modules/ capital_gain/ optimizer_test.py test/consistency_test.py
+        modules/ capital_gain/ test/consistency_test.py
     uv run --with coverage coverage combine
     uv run --with coverage coverage report    # or: coverage html / coverage xml
 

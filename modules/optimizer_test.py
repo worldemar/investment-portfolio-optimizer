@@ -20,7 +20,7 @@ import functools
 import pickle
 import pytest
 from modules import data_filter
-from optimizer import _parse_args
+from modules.optimizer import _parse_args
 
 YEARS = [str(2000 + i) for i in range(23)]
 ARGV0 = ['optimizer.py']

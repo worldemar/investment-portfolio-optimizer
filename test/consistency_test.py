@@ -17,7 +17,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """Consistency battery as plain unit tests: every case from test/cases.json
-runs optimizer.py (fast pipeline, --output-txt) against FROZEN test data from
+runs python -m modules.optimizer (fast pipeline, --output-txt) against FROZEN test data from
 test/configs/ and byte-compares the deterministic circle dumps with the
 committed reference in test/reference-data/<case>/.
 
@@ -63,7 +63,8 @@ def _first_difference(got: bytes, want: bytes) -> str:
 def test_case_matches_reference(name: str, tmp_path: Path) -> None:
     dump_dir = tmp_path / name
     result = subprocess.run(  # pylint: disable=subprocess-run-check
-        [sys.executable, 'optimizer.py', *CASES[name], '--output-txt', str(dump_dir)],
+        [sys.executable, '-m', 'modules.optimizer', *CASES[name],
+         '--output-txt', str(dump_dir)],
         cwd=ROOT, capture_output=True, text=True, timeout=CASE_TIMEOUT, check=False)
     assert result.returncode == 0, f'{name}: optimizer failed:\n{result.stderr[-2000:]}'
     produced = sorted(dump_dir.glob('*.txt'))

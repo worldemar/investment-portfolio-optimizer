@@ -34,7 +34,7 @@ from capital_gain import emit, sync as sync_module
 PACKAGE_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = PACKAGE_DIR / 'config_sources.json'
 DEFAULT_CACHE = PACKAGE_DIR / 'cache'
-DEFAULT_REFERENCE = PACKAGE_DIR.parent / 'config_returns.csv'
+DEFAULT_REFERENCE = PACKAGE_DIR.parent / 'configs' / 'config_returns.csv'
 
 
 def load_config(path: Path) -> dict:

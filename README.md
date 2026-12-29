@@ -10,10 +10,10 @@ This simple script will simulate rebalancing portfolios with given set of assets
 
 - Install requirements via `python3 -m pip install -r requirements.txt`
 
-- Save market data into [config_returns.csv](config_returns.csv) file. Each row is one rebalancing period, each column is revenue from corresponding asset. Look at example file for details.
-- Open [config_colors.json](config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
-- Open [config_portfolios.json](config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
-- Run `optimizer.py` with parameters:
+- Save market data into [configs/config_returns.csv](configs/config_returns.csv) file. Each row is one rebalancing period, each column is revenue from corresponding asset. Look at example file for details.
+- Open [configs/config_colors.json](configs/config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
+- Open [configs/config_portfolios.json](configs/config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
+- Run `python -m modules.optimizer` with parameters:
   - `--precision=10` - Precision is specified in percent. Asset allocation will be stepped according to this value, i.e. each asset will be allocated by multiple of 10%.
   - `--hull=1` - Use ConvexHull algorithm to select only edge-case portfolios. This considerably speeds up plotting.
     In most cases edge portfolios are most interesting anyway. `1` is the fastest, but does not plot too deep into portfolio cloud.
@@ -39,7 +39,7 @@ Check PNG and SVG graphs in `result` folder for all portfolios performances.
 ### Updating market data from capital-gain.ru
 
 [capital_gain](capital_gain) package imports market data from
-[capital-gain.ru](https://capital-gain.ru) instead of filling `config_returns.csv` by hand:
+[capital-gain.ru](https://capital-gain.ru) instead of filling `configs/config_returns.csv` by hand:
 
 - `python -m capital_gain sync` downloads the site's backtest calculation binary
   (`/app/app.wasm`) which has the full annual asset catalog embedded (50+ series since 1871,
@@ -49,7 +49,7 @@ Check PNG and SVG graphs in `result` folder for all portfolios performances.
   deterministically. Default projection is inflation-adjusted (real) annual returns;
   add `--nominal` for full returns. Columns and source series are defined
   in [capital_gain/config_sources.json](capital_gain/config_sources.json).
-- `python -m capital_gain check` compares the generated projection with `config_returns.csv`
+- `python -m capital_gain check` compares the generated projection with `configs/config_returns.csv`
   and fails if any cell moved more than `--tolerance` percentage points (default 1.5).
   Use it as a review gate before overwriting your data file.
 
