@@ -42,6 +42,21 @@ def report_errors_in_portfolios(
     return num_errors
 
 
+def render_worker_init():
+    '''ProcessPoolExecutor initializer: children do not inherit parent logging
+    config under the spawn start method (Windows default), so re-add the
+    handler and keep matplotlib out of the parent interpreter'''
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s :: %(levelname)s :: %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S')
+
+
+def render_circles_job(job: dict):
+    '''picklable one-graph task for the parallel render pool'''
+    draw_circles_with_tooltips(**job)
+
+
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-positional-arguments
 def save_circles_txt(

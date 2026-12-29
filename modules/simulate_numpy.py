@@ -16,6 +16,9 @@ over years and year-ranges instead of BLAS reductions),
 so the packed results are bit-identical to the pure-Python path.
 """
 
+import concurrent.futures
+import logging
+import os
 import numpy
 
 # column order matches Portfolio.serialize(): 8f
@@ -157,3 +160,60 @@ def simulate_stats(allocations_w: numpy.ndarray, asset_gain_per_year: dict[str, 
         block_out[:, COL_CAGR_PERCENT] = stat_cagr * 100
         block_out[:, COL_ULCER_PERCENT] = stat_ulcer * 100
     return out
+
+
+_WORKER = {}
+
+
+def _worker_init(asset_gain_per_year, year_range_selector_func):
+    _WORKER['asset_gain_per_year'] = asset_gain_per_year
+    _WORKER['year_range_selector_func'] = year_range_selector_func
+
+
+def _worker_simulate(block):
+    return simulate_stats(block, _WORKER['asset_gain_per_year'],
+                          _WORKER['year_range_selector_func'])
+
+
+# pylint: disable=too-many-arguments
+# pylint: disable=too-many-positional-arguments
+def simulate_stats_parallel(allocations: numpy.ndarray, asset_gain_per_year: dict,
+                            year_range_selector_func, jobs: int = 0,
+                            worker_memory_budget_bytes: int = 2_000_000_000,
+                            min_parallel_rows: int = 65536) -> numpy.ndarray:
+    '''Process-parallel wrapper around simulate_stats: splits the allocation
+    matrix into row blocks, computes them in worker processes and
+    concatenates the results in original order.
+    Bit-exact vs the sequential call: every row is computed with the same
+    operations in the same order no matter which rows share a block (see
+    simulate_stats docstring about block_rows), so results are byte-identical
+    regardless of job count or machine core count.
+    jobs=0 picks os.cpu_count(); each worker holds a (block_rows x max_years)
+    float64 buffer, block size is chosen so that all such buffers together
+    stay within worker_memory_budget_bytes.'''
+    total_rows = allocations.shape[0]
+    if jobs == 0:
+        jobs = os.cpu_count() or 1
+    if jobs <= 1 or total_rows < min_parallel_rows:
+        return simulate_stats(allocations, asset_gain_per_year, year_range_selector_func)
+    years = sorted(asset_gain_per_year.keys())
+    ranges = year_range_index_slices(years, year_range_selector_func)
+    if not ranges:
+        raise ValueError('year range selector produced no ranges')
+    max_years = max(end - start + 1 for start, end in ranges)
+    rows_per_worker = max(1024, worker_memory_budget_bytes // (jobs * max_years * 8))
+    # aim for at least `jobs` blocks so no worker idles while whole blocks
+    # wait for a single core; the 262144 row cap only protects the sequential
+    # path's memory profile and must not decide how many workers we get
+    rows_per_job = -(-total_rows // jobs)
+    block_rows = min(262144, rows_per_worker, max(1024, rows_per_job), total_rows)
+    blocks = [allocations[start:start + block_rows]
+              for start in range(0, total_rows, block_rows)]
+    logging.debug('simulation parallel: %d jobs, %d blocks of %d rows',
+                  jobs, len(blocks), block_rows)
+    with concurrent.futures.ProcessPoolExecutor(
+            max_workers=min(jobs, len(blocks)),
+            initializer=_worker_init,
+            initargs=(asset_gain_per_year, year_range_selector_func)) as pool:
+        results = list(pool.map(_worker_simulate, blocks, chunksize=1))
+    return numpy.concatenate(results)

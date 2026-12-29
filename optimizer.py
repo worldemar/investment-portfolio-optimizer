@@ -20,8 +20,10 @@ import sys
 import time
 import json
 import logging
+import os
 import argparse
 from collections import deque
+from concurrent.futures import ProcessPoolExecutor
 from functools import partial, update_wrapper
 from multiprocessing import Process
 from multiprocessing import Pipe
@@ -119,6 +121,14 @@ def _parse_args(argv=None):
         help='instead of plots, save deterministic text dumps of the exact '
              'circles data (one JSON array per line, in draw order) to this '
              'directory; usable to diff pipelines/runs without comparing images')
+    parser.add_argument(
+        '--sim-jobs', type=int, default=0,
+        help='worker processes for the vectorized simulation (0 = auto by cpu '
+             'count, 1 = single process); results are bit-identical either way')
+    parser.add_argument(
+        '--plot-jobs', type=int, default=0,
+        help='worker processes for rendering graphs in the fast pipeline '
+             '(0 = auto, up to 4, 1 = sequential)')
     args = parser.parse_args()
     args.years = year_selectors[args.years]
     return args
@@ -266,13 +276,19 @@ def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
     allocations = simulate_numpy.allocations_matrix(len(market_assets), cmdline_args.precision)
     logging.info('+%.2fs :: %s allocations generated',
                  time.time() - time_start, f'{allocations.shape[0]:,}')
-    stats = simulate_numpy.simulate_stats(allocations, market_yearly_gain, cmdline_args.years)
+    stats = simulate_numpy.simulate_stats_parallel(
+        allocations, market_yearly_gain, cmdline_args.years, jobs=cmdline_args.sim_jobs)
+    time_sim_end = time.time()
     logging.info('+%.2fs :: simulated %s portfolios (vectorized), %d year ranges',
                  time.time() - time_start, f'{stats.shape[0]:,}',
                  len(simulate_numpy.year_range_index_slices(
                      sorted(market_yearly_gain.keys()), cmdline_args.years)))
     num_assets = (allocations != 0).sum(axis=1)
 
+    plot_jobs = cmdline_args.plot_jobs
+    if plot_jobs == 0:
+        plot_jobs = min(4, os.cpu_count() or 1)
+    render_jobs = []
     for coord_pair in coords_tuples:
         # PortfolioXYTuplePoint stored (stat[y], stat[x]) — keep same axes for hull
         xy = numpy.column_stack((stats[:, _stat_column(coord_pair[0])],
@@ -299,6 +315,16 @@ def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
                 directory=cmdline_args.output_txt,
                 filename=f'{coord_pair[0]} - {coord_pair[1]}',
             )
+        elif plot_jobs > 1:
+            render_jobs.append({
+                'circles': plot_circles,
+                'xlabel': coord_pair[1],
+                'ylabel': coord_pair[0],
+                'title': f'{coord_pair[0]} vs {coord_pair[1]}',
+                'directory': cmdline_args.plot_dir,
+                'filename': f'{coord_pair[0]} - {coord_pair[1]}',
+                'asset_color_map': colored_assets,
+            })
         else:
             data_output.draw_circles_with_tooltips(
                 circles=plot_circles,
@@ -309,8 +335,13 @@ def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
                 filename=f'{coord_pair[0]} - {coord_pair[1]}',
                 asset_color_map=colored_assets,
             )
+    if render_jobs:
+        with ProcessPoolExecutor(
+                max_workers=min(plot_jobs, len(render_jobs)),
+                initializer=data_output.render_worker_init) as pool:
+            deque(pool.map(data_output.render_circles_job, render_jobs, chunksize=1), 0)
     logging.info('+%.2fs :: graphs ready (fast pipeline, simulation took %.2fs)',
-                 time.time() - time_start, time.time() - time_sim_start)
+                 time.time() - time_start, time_sim_end - time_sim_start)
 
 
 def _stat_column(stat_name):

@@ -79,6 +79,16 @@ class TestBitExactSimulation(unittest.TestCase):
                         self.fail(f'{selector}: row {idx} differs in cols {diff_cols}: '
                                   f'scalar={scalar_vals} numpy={numpy_vals}')
 
+    def test_parallel_wrapper_bit_exact(self):
+        # 8 copies of the 300 allocations so the matrix spans several blocks
+        weights_np = numpy.array(self.allocations * 8, dtype=numpy.int32)
+        for selector in (data_filter.years_first_to_last, data_filter.years_all_to_all):
+            sequential = simulate_numpy.simulate_stats(weights_np, self.gains, selector)
+            parallel = simulate_numpy.simulate_stats_parallel(
+                weights_np, self.gains, selector, jobs=2, min_parallel_rows=64)
+            self.assertEqual(sequential.tobytes(), parallel.tobytes(),
+                             f'parallel wrapper changed bits for {selector}')
+
     def test_from_row_matches_deserialize_roundtrip(self):
         portfolio = Portfolio(assets=TEST_ASSETS, weights=[10, 20, 30, 40, 0, 0, 0, 0])
         portfolio.simulate(year_range_selector_func=data_filter.years_first_to_last,
