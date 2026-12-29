@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+
+# Investment Portfolio Optimizer
+# Copyright (C) 2024  Vladimir Looze
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""Offline tests for the capital_gain importer (no network access)."""
+
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from capital_gain import emit
+from capital_gain.cli import DEFAULT_CACHE, DEFAULT_CONFIG, DEFAULT_REFERENCE, main
+from capital_gain.sync import ANNUAL_CACHE_NAME, sync
+from capital_gain.wasm_tables import MIN_ROWS_PER_TABLE, extract_tables
+
+MONTHLY_HEADER = 'month,cpi,usdrub,acwi_imi_rub,mcftr,rgbitr,rucbtrns,money_rub,gold_lbma_am_rub'
+ANNUAL_HEADER = 'year,inflation_rub_growth,usdrub_growth,mcftr_rub_growth,realty_rub_growth'
+
+
+def make_wasm(fused: bool) -> bytes:
+    """Build a synthetic wasm-like binary containing both embedded tables."""
+    monthly_rows = ['2003-01-31,1.0001,1.0002,1.0,1.0,1.0,1.0,1.0,1.0'] * MIN_ROWS_PER_TABLE
+    annual_rows = [f'{1800 + i},1.5,2.5,3.5,,' for i in range(MIN_ROWS_PER_TABLE)]
+    monthly = MONTHLY_HEADER + '\r\n' + '\r\n'.join(monthly_rows)
+    annual = ANNUAL_HEADER + '\r\n' + '\r\n'.join(annual_rows)
+    seam = '' if fused else '\r\n'
+    return b'\x00\x01\x02binary junk' * 30 + (monthly + seam + annual).encode() + b'\x00junk'
+
+
+class TestWasmExtraction:
+
+    """Tests for extract_tables() over synthetic binaries."""
+
+    @pytest.mark.parametrize('fused', [True, False], ids=['fused-seam', 'clean-seam'])
+    def test_both_seam_styles_extract_both_tables(self, fused):
+        monthly, annual = extract_tables(make_wasm(fused))
+        assert monthly.startswith(MONTHLY_HEADER)
+        assert len(monthly.strip().split('\n')) == MIN_ROWS_PER_TABLE + 1
+        assert annual.startswith(ANNUAL_HEADER)
+        assert len(annual.strip().split('\n')) == MIN_ROWS_PER_TABLE + 1
+        # with a fused seam the last monthly row must still be complete
+        assert monthly.rstrip('\n').endswith('2003-01-31,1.0001,1.0002,1.0,1.0,1.0,1.0,1.0,1.0')
+
+    def test_garbage_raises(self):
+        with pytest.raises(ValueError):
+            extract_tables(b'no tables here' * 100)
+
+    def test_truncated_table_raises(self):
+        broken = (MONTHLY_HEADER + '\r\n' + '2003-01-31,1.0,1.0' +
+                  ANNUAL_HEADER + '\r\n1900,1,2,3,4')
+        with pytest.raises(ValueError):
+            extract_tables(b'\x00' * 40 + broken.encode() + b'\x00' * 40)
+
+
+SMALL_TABLE = {
+    '2020': {'inflation_rub_growth': 5.0, 'usdrub_growth': 10.0,
+             'a_rub_growth': 20.0, 'g_usd_growth': 1.0},
+    '2021': {'inflation_rub_growth': 10.0, 'usdrub_growth': 0.0,
+             'a_rub_growth': 10.001, 'g_usd_growth': 50.0},
+}
+SMALL_CONFIG = {
+    'period_header': 'Год',
+    'columns': [
+        {'name': 'A', 'column': 'a_rub_growth'},
+        {'name': 'G', 'column': 'g_usd_growth', 'usd_to_rub': True},
+    ],
+}
+
+
+class TestEmit:
+
+    """Tests for the pure CSV projection."""
+
+    def test_real_mode_math_and_format(self):
+        text = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=True)
+        assert text.startswith('Год,A,G\r\n')
+        lines = text.strip().split('\r\n')
+        # 2020: (1.20 / 1.05 - 1) = 14.29%; gold: (1.01*1.10 / 1.05 - 1) = 5.81%
+        assert lines[1] == '2020,14.29%,5.81%'
+        # near-zero value must not be rendered as -0.00
+        assert lines[2].startswith('2021,0.00%,')
+
+    def test_nominal_mode(self):
+        lines = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=False).strip().split('\r\n')
+        # gold nominal in RUB: (1.01 * 1.10 - 1) = 11.10%
+        assert lines[1] == '2020,20.00%,11.10%'
+
+    def test_missing_column_raises(self):
+        config = {'period_header': 'Год',
+                  'columns': [{'name': 'X', 'column': 'nosuch_growth'}]}
+        with pytest.raises(ValueError, match='nosuch_growth'):
+            emit.render_csv(config, SMALL_TABLE, real=True)
+
+    def test_year_filter(self):
+        config = dict(SMALL_CONFIG, start_year=2021)
+        assert '2020' not in emit.render_csv(config, SMALL_TABLE)
+
+    def test_percent_csv_roundtrip(self):
+        text = emit.render_csv(SMALL_CONFIG, SMALL_TABLE, real=True)
+        parsed = emit.parse_percent_csv(text)
+        assert parsed['2020']['A'] == pytest.approx(14.29)
+
+
+def make_fixture_cache(tmp_path: Path) -> dict:
+    """Write a tiny cache + config into tmp_path and return CLI-friendly paths dict."""
+    table = ('year,inflation_rub_growth,usdrub_growth,a_rub_growth\r\n'
+             '2020,5.0,10.0,20.0\r\n2021,10.0,0.0,30.0\r\n')
+    (tmp_path / ANNUAL_CACHE_NAME).write_text(table, encoding='utf-8')
+    config = {'base_url': 'http://invalid.invalid', 'wasm_path': '/app.wasm',
+              'live_tickers': [], 'period_header': 'Год',
+              'columns': [{'name': 'A', 'column': 'a_rub_growth'}]}
+    config_path = tmp_path / 'config.json'
+    config_path.write_text(json.dumps(config), encoding='utf-8')
+    return {'cache': tmp_path, 'config': config_path}
+
+
+class TestCli:
+
+    """Tests for sync/emit/check CLI plumbing (fully offline)."""
+
+    def test_sync_with_fake_fetcher_writes_cache_and_manifest(self, tmp_path):
+        payload = {}
+
+        def fake_fetcher(url):
+            return payload[url]
+
+        config = {'base_url': 'http://x', 'wasm_path': '/app.wasm', 'live_tickers': ['GOOD']}
+        payload['http://x/app.wasm'] = make_wasm(fused=True)
+        payload['http://x/data/GOOD.json'] = b'[{"date":"2026-01-01","close":1}]'
+        manifest_path = sync(config, tmp_path, fetcher=fake_fetcher)
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        assert ANNUAL_CACHE_NAME in manifest['entries']
+        assert 'tickers/GOOD.json' in manifest['entries']
+        assert len(manifest['entries']['tickers/GOOD.json']['sha256']) == 64
+
+    def test_sync_rejects_error_page_as_ticker(self, tmp_path):
+        payload = {'http://x/app.wasm': make_wasm(fused=True)}
+
+        def fake_fetcher(url):
+            return payload.get(url, b'<html>not found</html>')
+        with pytest.raises(json.JSONDecodeError):
+            sync({'base_url': 'http://x', 'wasm_path': '/app.wasm', 'live_tickers': ['BAD']},
+                 tmp_path, fetcher=fake_fetcher)
+
+    def test_check_exit_codes(self, tmp_path):
+        paths = make_fixture_cache(tmp_path)
+        reference = tmp_path / 'ref.csv'
+        # real returns: 2020 = 1.20/1.05-1 = 14.29%, 2021 = 1.30/1.10-1 = 18.18%
+        reference.write_text('Год,A\r\n2020,14.00%\r\n2021,18.00%\r\n', encoding='utf-8',
+                             newline='')
+        args = ['--config', str(paths['config']), '--cache', str(paths['cache']),
+                'check', '--reference', str(reference)]
+        assert main(args + ['--tolerance', '1.0']) == 0
+        assert main(args + ['--tolerance', '0.05']) == 1
+
+    def test_emit_to_file_is_deterministic(self, tmp_path):
+        paths = make_fixture_cache(tmp_path)
+        out = tmp_path / 'out.csv'
+        base = ['--config', str(paths['config']), '--cache', str(paths['cache'])]
+        assert main(base + ['emit', '--output', str(out)]) == 0
+        first = out.read_bytes()
+        assert main(base + ['emit', '--output', str(out)]) == 0
+        assert out.read_bytes() == first
+        assert b'\r\n' in first
+
+    def test_emit_stdout_survives_cp1252_console(self, tmp_path, monkeypatch):
+        paths = make_fixture_cache(tmp_path)
+        fake_stdout = io.TextIOWrapper(io.BytesIO(), encoding='cp1252', newline='\n')
+        monkeypatch.setattr(sys, 'stdout', fake_stdout)
+        assert main(['--config', str(paths['config']), '--cache', str(paths['cache']),
+                     'emit']) == 0
+        fake_stdout.flush()  # a real process flushes stdout at exit
+        # reconfigure() switched our injected cp1252 stream to utf-8, like the real fix does
+        assert 'Год'.encode('utf-8') in fake_stdout.buffer.getvalue()
+
+
+class TestAgainstHandmadeCsv:
+
+    """The committed cache must reproduce Maru's handmade config_returns.csv."""
+
+    def test_check_against_repo_reference_passes(self):
+        assert main(['check', '--tolerance', '1.2']) == 0
+
+    def test_cache_manifest_is_consistent(self):
+        manifest = json.loads((DEFAULT_CACHE / 'manifest.json').read_text(encoding='utf-8'))
+        for name in (ANNUAL_CACHE_NAME, 'monthly_assets.csv'):
+            assert name in manifest['entries']
+            assert (DEFAULT_CACHE / name).exists()
+
+    def test_every_configured_column_has_site_name(self):
+        names = json.loads((DEFAULT_CONFIG.parent / 'names.json').read_text(encoding='utf-8'))
+        config = json.loads(DEFAULT_CONFIG.read_text(encoding='utf-8'))
+        for column in config['columns']:
+            slug = column['column'].split('_')[0]
+            assert slug in names, f'no site name for {slug}'
+
+    def test_reference_file_is_used(self):
+        # guard against silently checking an empty intersection
+        assert DEFAULT_REFERENCE.exists()

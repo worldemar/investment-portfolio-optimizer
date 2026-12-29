@@ -35,6 +35,27 @@ This simple script will simulate rebalancing portfolios with given set of assets
 
 Check PNG and SVG graphs in `result` folder for all portfolios performances.
 
+### Updating market data from capital-gain.ru
+
+[capital_gain](capital_gain) package imports market data from
+[capital-gain.ru](https://capital-gain.ru) instead of filling `config_returns.csv` by hand:
+
+- `python -m capital_gain sync` downloads the site's backtest calculation binary
+  (`/app/app.wasm`) which has the full annual asset catalog embedded (50+ series since 1871,
+  including secondary housing prices and bank deposits that have no standalone JSON endpoint),
+  and stores extracted tables into `capital_gain/cache/` with a sha256 manifest.
+- `python -m capital_gain emit` renders `config_returns.csv`-style text from the cache offline,
+  deterministically. Default projection is inflation-adjusted (real) annual returns;
+  add `--nominal` for full returns. Columns and source series are defined
+  in [capital_gain/config_sources.json](capital_gain/config_sources.json).
+- `python -m capital_gain check` compares the generated projection with `config_returns.csv`
+  and fails if any cell moved more than `--tolerance` percentage points (default 1.5).
+  Use it as a review gate before overwriting your data file.
+
+`capital_gain/names.json` holds short asset names and source descriptions extracted from
+the site, to label graph legends like `REALTY - Жильё в РФ`; regenerate with
+`python capital_gain/update_names.py <downloaded-bundle.js>`.
+
 ### What does it actually do?
 
 Script will generate all possible investment portfolios with every asset allocated from 0 to 100% stepping according to `--precision` parameter.
