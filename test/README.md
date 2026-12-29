@@ -43,6 +43,23 @@ new parallelization) verifiable by a fast text diff.
     pytest test/consistency_test.py            # all cases (~15 s)
     pytest test/consistency_test.py -k alt1    # only matching cases
 
+## Honest coverage (subprocess runs included)
+
+The consistency cases run `optimizer.py` in subprocesses; plain `pytest --cov`
+does not see them. coverage.py ships a .pth hook that activates measurement in
+any process started with `COVERAGE_PROCESS_START` pointing at `.coveragerc`,
+and this repo's config sets `parallel = true` so the data files merge:
+
+    COVERAGE_PROCESS_START=.coveragerc uv run --with coverage pytest \
+        modules/ capital_gain/ optimizer_test.py test/consistency_test.py
+    uv run --with coverage coverage combine
+    uv run --with coverage coverage report    # or: coverage html / coverage xml
+
+Do NOT wrap the pytest call in `coverage run` — the .pth hook already starts
+measurement in the parent process, and `coverage run` on top of it double-starts
+the tracer. Normal `pytest` runs are unaffected: without the env var the hook
+is inert, and `.coverage*` files are gitignored.
+
 Environment:
 
 - `CASE_TIMEOUT` — per-case subprocess timeout seconds (default 900).

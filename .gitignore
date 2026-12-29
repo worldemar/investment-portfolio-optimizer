@@ -168,6 +168,11 @@ config_*.json
 !test/**/config_*.json
 # YoY returns data
 config_returns.csv
+
+# coverage measurement artifacts
+.coverage
+.coverage.*
+coverage-*.xml
 !test/**/config_returns.csv
 
 # configs
