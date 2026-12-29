@@ -1,7 +1,7 @@
 [
   {
     "name": "main-p10-first-to-last",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "2",
@@ -9,15 +9,15 @@
   },
   {
     "name": "main-p10-window5",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "2",
              "--ranges", "window-5"]
   },
   {
-    "name": "main-p10-window20",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "name": "main-p10-window20-capped",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "2", "--edge", "1",
@@ -25,7 +25,7 @@
   },
   {
     "name": "main-p10-all-to-all",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "3", "--edge", "2",
@@ -33,7 +33,7 @@
   },
   {
     "name": "main-p10-window3-edge0",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "0",
@@ -41,23 +41,23 @@
   },
   {
     "name": "main-p10-minmax-first-to-all",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "2",
              "--ranges", "first-to-all", "--min", "--max"]
   },
   {
-    "name": "main-p5-window10-heavy",
-    "args": ["--config-returns", "test/configs/emit/expected_annual.csv",
+    "name": "main-p5-window5-heavy",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "5", "--hull", "3", "--edge", "2",
-             "--ranges", "window-10"]
+             "--ranges", "window-5"]
   },
   {
     "name": "main-monthly-p10-first-to-last",
-    "args": ["--config-returns", "test/configs/emit/expected_monthly.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns_monthly.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "2",
@@ -65,7 +65,7 @@
   },
   {
     "name": "main-monthly-p10-window36",
-    "args": ["--config-returns", "test/configs/emit/expected_monthly.csv",
+    "args": ["--config-returns", "test/configs/main/config_returns_monthly.csv",
              "--config-colors", "test/configs/main/config_colors.json",
              "--config-portfolios", "test/configs/main/config_portfolios.json",
              "--precision", "10", "--hull", "1", "--edge", "2",

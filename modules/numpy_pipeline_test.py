@@ -46,13 +46,18 @@ class TestBitExactSimulation(unittest.TestCase):
     def setUp(self):
         self.gains = make_gains()
         rng = random.Random(7)
-        # random allocations, percent steps of 5, 8 assets, sum=100
+        # 300 random allocations in 5% steps over 8 assets: sample uniformly
+        # among compositions of 20 units into 8 parts (stars and bars) —
+        # rejection-sampling the sum was ~22s of pure RNG per test
         self.allocations = []
-        while len(self.allocations) < 300:
-            weights = [rng.randrange(0, 21) * 5 for _ in TEST_ASSETS]
-            if sum(weights) != 100:
-                continue
-            self.allocations.append(weights)
+        for _ in range(300):
+            cuts = sorted(rng.sample(range(1, 28), 7))
+            parts, prev = [], 0
+            for cut in cuts:
+                parts.append(cut - prev)
+                prev = cut
+            parts.append(28 - prev)
+            self.allocations.append([part * 5 for part in parts])
 
     def test_allocations_matrix_matches_generator_order_and_values(self):
         matrix = simulate_numpy.allocations_matrix(4, 25)
