@@ -67,28 +67,31 @@ def save_circles_txt(
         directory: str = '.',
         filename: str = 'plot'):
     """Dump the exact circle payloads that would be drawn, one JSON array per
-    line, in draw order. Fully deterministic (no timestamps, no paths) so two
-    runs / two pipelines can be compared with diff; the legacy pipeline's draw
-    order among coincident circles varies between runs, so consistency tests
-    compare SORTED lines (set equality), while a plain diff additionally
-    checks z-order."""
+    line. Lines are written in sorted order, not draw order: the draw order of
+    coincident/hull circles follows platform-specific triangulation (Qhull) and
+    must not make the reference files platform-dependent, while the dump's purpose
+    is set equality between runs/pipelines, so sorting at write time makes a
+    plain diff sufficient on every platform (no sort-on-compare needed).
+    Fully deterministic (no timestamps, no paths)."""
     makedirs(directory, exist_ok=True)
 
     def q(value):
         '''canonical float repr on the float32 grid: simulated portfolios reach
         the plot through float32 (de)serialization already; static portfolios
         carry raw float64 whose last-bit noise differs between platforms
-        (libm/FMA), which must not make the golden files platform-dependent'''
+        (libm/FMA), which must not make the reference files platform-dependent'''
         return repr(float(numpy.float32(value)))
     path = os_path_join(directory, filename + '.txt')
+    lines = sorted(json.dumps(
+        [q(circle['x']), q(circle['y']), circle['size'],
+         circle['linewidth'], circle['marker'],
+         [repr(c) for c in circle['color']], circle['text']],
+        ensure_ascii=False)
+        for circle in circles)
     with open(path, 'w', encoding='utf-8', newline='\n') as txt_file:
         txt_file.write(f'# title={title!r} xlabel={xlabel!r} ylabel={ylabel!r}\n')
-        for circle in circles:
-            txt_file.write(json.dumps(
-                [q(circle['x']), q(circle['y']), circle['size'],
-                 circle['linewidth'], circle['marker'],
-                 [repr(c) for c in circle['color']], circle['text']],
-                ensure_ascii=False) + '\n')
+        for line in lines:
+            txt_file.write(line + '\n')
     logging.info('ready: %s', path)
 
 

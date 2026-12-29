@@ -1,6 +1,6 @@
 # Consistency test suite
 
-Golden-file tests that compare the DATA behind the plots (the exact circles
+Expected-output tests that compare the DATA behind the plots (the exact circles
 payloads: coordinates, sizes, colors, tooltip contents), not the rendered
 images. This makes big refactors (new simulation engine, new plotting stack,
 new parallelization) verifiable by a fast text diff.
@@ -13,18 +13,18 @@ new parallelization) verifiable by a fast text diff.
 - `battery.sh` defines the test cases (named arg-sets: main config and the
   synthetic `configs/alt1` dataset, various years-selectors, hull/edge modes,
   `--min/--max`).
-- The legacy pipeline's draw order among coincident circles varies between
-  runs, so the runner normalizes each dump by sorting the circle lines
-  (`LC_ALL=C sort`, header kept first). Consistency = set-of-circles equality;
-  a plain unsorted diff additionally checking z-order is not meaningful.
+- The dump lines are written SORTED (by `save_circles_txt`), not in draw order:
+  draw order of coincident/hull circles follows platform-specific triangulation
+  (Qhull), so comparing raw draw order would make the reference data depend on
+  the machine. Consistency = set-of-circles equality expressed as a plain diff.
 
 ## Usage
 
-On `main` (truth), regenerate goldens after intentional, reviewed changes:
+On `main` (truth), regenerate reference data after intentional, reviewed changes:
 
     test/make-reference.sh
 
-On a refactor branch, compare against goldens:
+On a refactor branch, compare against the committed reference data:
 
     test/test-consistent-with-main.sh
 
@@ -55,7 +55,8 @@ Keep cases small for CI (alt1 has 4 assets; main-config cases are capped at
 
 ## Files
 
-- `reference-data/<case>/<Y axis> - <X axis>.txt` — golden circle data.
+- `reference-data/<case>/<Y axis> - <X axis>.txt` — expected circle data
+  (committed on the truth branch, compared by plain diff).
 - `configs/alt1/` — synthetic 4-asset / 12-year dataset (deterministic,
   intentionally different from the real market data; also exercises the
   `ticker_color()` fallback for tickers absent from the colors config).

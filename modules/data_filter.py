@@ -101,6 +101,17 @@ def years_sliding_window(years: list, window_size: int):
         yield years[i],years[i + window_size]
 
 
+def years_sliding_window_capped(years: list, window_size: int):
+    '''all ranges of window_size periods; a window not shorter than the whole
+    history yields a single full range (plain sliding window would yield none).
+    Module-level function (not a closure) so worker processes can pickle it'''
+    if window_size >= len(years):
+        if len(years) >= 2:
+            yield years[0], years[-1]
+        return
+    yield from years_sliding_window(years, window_size=window_size)
+
+
 def years_all_to_last(years: list):
     '''all possible ranges ending at last year'''
     for i in range(len(years) - 1):

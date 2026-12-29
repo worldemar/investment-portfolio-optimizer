@@ -21,13 +21,14 @@ This simple script will simulate rebalancing portfolios with given set of assets
     Values higher than `3` are not very useful.
   - `--edge=2` - Use number of assets to select edge-case portfolios. `1` will plot only pure portfolios, i.e. havnig only 1 asset. `2` will plot portfolios having up to 2 assets and so on.
     Values higher than `3` are not very useful.
-  - `--years=...` - specify year selection algorithm:
+  - `--ranges=...` (legacy alias `--years`) - specify period range selection
+    algorithm: `first-to-last`, `first-to-all`, `all-to-last`, `all-to-all` or
+    `window-N` with any N >= 2 (a period is one CSV row - a year or a month;
+    a window not shorter than the whole history uses the full range)
     - `first-to-last` - simulate single investment from first to last year in data
     - `first-to-all` - average of investments from starting year to all later years
-    - `window-3` - average of all possible 3-year-long investment ranges
-    - `window-5` - average of all possible 5-year-long investment ranges
-    - `window-10` - average of all possible 10-year-long investment ranges
-    - `window-20` - average of all possible 20-year-long investment ranges
+    - `window-N` - average of all possible investment ranges of N periods
+      (e.g. `window-3`: 3-year ranges for yearly data, 3-month ranges for monthly data)
     - `all-to-last` - average of investments from all years to last year
     - `all-to-all` - average of all possible investment ranges regardless of length
   - `--min` - Plot theoretical portfolio that allocates only one asset with worst GAGR every year
@@ -62,6 +63,16 @@ Such columns are annualized as last-close-of-year over last-close-of-previous-ye
 so their history length equals the ticker's (e.g. [config_sources_mreftr.json](capital_gain/config_sources_mreftr.json)
 adds Moscow Exchange real estate funds index TR - rental income included - but its
 full years are only 2024..2025, which shortens the whole projection).
+
+`emit --aggregate month` projects monthly periods (rows `2003-01`, header `Период`) for
+monthly-rebalancing runs. Each column picks its monthly source: `month_column` takes true
+monthly growth factors from the embedded monthly table (mcftr, money_rub, gold, ... since
+2003), `ticker` takes month-over-month closes from the daily JSON, otherwise the annual
+return is spread evenly across 12 months (`(1+annual)^(1/12)-1`, an approximation marked
+by its source config, e.g. [config_sources_monthly.json](capital_gain/config_sources_monthly.json)).
+Real mode deflates every month by the embedded monthly CPI. The grid spans only months
+where all columns have data, so it ends at the last complete year - the same full-period
+rule as the annual projection.
 
 ### What does it actually do?
 

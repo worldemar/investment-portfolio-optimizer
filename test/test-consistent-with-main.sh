@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Consistency battery: rerun all cases from test/battery.sh with the CURRENT
-# checkout and compare the plotted-circles data (text dumps) against golden
+# checkout and compare the plotted-circles data (text dumps) against committed
 # files in test/reference-data/ (generated on main via test/make-reference.sh).
 # Exits non-zero on any difference; prints unified diffs for failing files.
 set -uo pipefail

@@ -20,13 +20,16 @@
 
 import io
 import json
+import math
+import os
+import argparse
 import sys
 from pathlib import Path
 
 import pytest
 
 from capital_gain import emit
-from capital_gain.cli import DEFAULT_CACHE, DEFAULT_CONFIG, DEFAULT_REFERENCE, main
+from capital_gain.cli import DEFAULT_CACHE, DEFAULT_CONFIG, DEFAULT_REFERENCE, _emit_text, main
 from capital_gain.sync import ANNUAL_CACHE_NAME, sync
 from capital_gain.wasm_tables import MIN_ROWS_PER_TABLE, extract_tables
 
@@ -243,12 +246,94 @@ class TestTickerSource:
                 direct[year], abs=0.01)
 
 
+class TestMonthlyAggregate:
+
+    """Tests for the monthly projection (wasm monthly table + tickers + annual spread)."""
+
+    MONTHLY_CSV = '\n'.join([
+        'month,cpi,usdrub,acwi_imi_rub,mcftr,rgbitr,rucbtrns,money_rub,gold_lbma_am_rub',
+        '2024-01-31,1.0000,1.0,1.0,1.02,1.0,1.0,1.0,1.0',
+        '2024-02-29,1.0100,1.0,1.0,1.00,1.0,1.0,1.0,1.0',
+    ]) + '\n'
+    ANNUAL_FOR_SPREAD = {'2024': {'inflation_rub_growth': 0.0,
+                                  'even_rub_growth': (1.01 ** 12 - 1) * 100}}
+    TICKER_JSON = json.dumps([
+        {'date': '2023-12-29', 'close': 100.0},
+        {'date': '2024-01-31', 'close': 103.0},
+        {'date': '2024-02-29', 'close': 100.0},
+    ])
+
+    def _write_cache(self, tmp_path):
+        (tmp_path / 'tickers').mkdir()
+        (tmp_path / 'tickers' / 'X.json').write_text(self.TICKER_JSON, encoding='utf-8')
+        return tmp_path
+
+    def _config(self):
+        return {
+            'period_header': 'Период',
+            'columns': [
+                {'name': 'M', 'column': 'mcftr_rub_growth', 'month_column': 'mcftr'},
+                {'name': 'E', 'column': 'even_rub_growth'},
+                {'name': 'T', 'column': 'json:X', 'ticker': 'X'},
+            ],
+        }
+
+    def test_monthly_render_nominal_all_sources(self, tmp_path):
+        cache = self._write_cache(tmp_path)
+        monthly = emit.load_monthly_table(self.MONTHLY_CSV)
+        lines = emit.render_csv_monthly(self._config(), self.ANNUAL_FOR_SPREAD, monthly,
+                                        cache, real=False).strip().split('\n')
+        assert lines[0] == 'Период,M,E,T'
+        # January: table factor 1.02, annual spread (1.01**12)^(1/12)=1.01, ticker 103/100
+        assert lines[1] == '2024-01,2.00%,1.00%,3.00%'
+
+    def test_monthly_real_deflates_by_monthly_cpi(self, tmp_path):
+        cache = self._write_cache(tmp_path)
+        monthly = emit.load_monthly_table(self.MONTHLY_CSV)
+        lines = emit.render_csv_monthly(self._config(), self.ANNUAL_FOR_SPREAD, monthly,
+                                        cache, real=True).strip().split('\n')
+        # February: mcftr factor 1.00 vs cpi 1.01 -> -0.99%
+        assert lines[2].split(',')[1] == '-0.99%'
+
+    def test_ticker_monthly_growth_needs_previous_month_baseline(self):
+        factors = emit.ticker_monthly_growth(self.TICKER_JSON)
+        assert sorted(factors) == ['2024-01', '2024-02']
+        assert factors['2024-01'] == pytest.approx(1.03)
+
+    def test_repo_monthly_projection_shape(self):
+        config = json.loads((DEFAULT_CONFIG.parent / 'config_sources_monthly.json')
+                            .read_text(encoding='utf-8'))
+        annual_text = (DEFAULT_CACHE / 'annual_assets.csv').read_text(encoding='utf-8')
+        _, annual_table = emit.load_annual_table(annual_text)
+        monthly_table = emit.load_monthly_table(
+            (DEFAULT_CACHE / 'monthly_assets.csv').read_text(encoding='utf-8'))
+        text = emit.render_csv_monthly(config, annual_table, monthly_table, DEFAULT_CACHE)
+        rows = text.strip().split('\n')
+        assert rows[0].startswith('Период,')
+        assert rows[1].startswith('2003-01,')
+        # annual-only columns end at the last complete year, truncating the grid there
+        assert rows[-1].startswith('2025-12,')
+        # compounding 2022 monthly real returns must reproduce the annual grid value
+        by_year: dict[str, list[float]] = {}
+        for row in rows[1:]:
+            fields = row.split(',')
+            by_year.setdefault(fields[0][:4], []).append(float(fields[1].rstrip('%')) / 100 + 1.0)
+        compounded_2022 = (math.prod(by_year['2022']) - 1.0) * 100
+        annual_real_2022 = emit.parse_percent_csv(
+            emit.render_csv(config, emit.enrich_with_ticker_data(config, annual_table,
+                                                                 DEFAULT_CACHE)))['2022']
+        assert compounded_2022 == pytest.approx(annual_real_2022['Акции РФ'], abs=0.1)
+
+
 class TestAgainstHandmadeCsv:
 
     """The committed cache must reproduce Maru's handmade config_returns.csv."""
 
     def test_check_against_repo_reference_passes(self):
-        assert main(['check', '--tolerance', '1.2']) == 0
+        # pinned to the committed copy of the handmade annual CSV (test data):
+        # config_returns.csv is a working file (it currently holds the monthly grid)
+        assert main(['check', '--tolerance', '1.2',
+                     '--reference', 'test/configs/handmade/config_returns.csv']) == 0
 
     def test_cache_manifest_is_consistent(self):
         manifest = json.loads((DEFAULT_CACHE / 'manifest.json').read_text(encoding='utf-8'))
@@ -266,3 +351,33 @@ class TestAgainstHandmadeCsv:
     def test_reference_file_is_used(self):
         # guard against silently checking an empty intersection
         assert DEFAULT_REFERENCE.exists()
+
+
+class TestProjectionOutputs:
+
+    """Output-pinning tests: committed inputs -> committed exact outputs.
+    Inputs: capital_gain/cache + config_sources*.json (all committed).
+    Expected outputs: test/configs/emit/expected_*.csv (committed).
+    When the data cache is deliberately refreshed, regenerate the expected
+    files with UPDATE_EXPECTED=1 and commit them together with the cache."""
+
+    EXPECTED_DIR = Path('test/configs/emit')
+
+    def _check(self, name: str, text: str) -> None:
+        path = self.EXPECTED_DIR / name
+        if os.environ.get('UPDATE_EXPECTED'):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8', newline='\n')
+        else:
+            assert path.read_text(encoding='utf-8') == text, f'projection drifted from {path}'
+
+    def test_annual_real_projection_matches_expected(self):
+        args = argparse.Namespace(config=DEFAULT_CONFIG, cache=DEFAULT_CACHE, nominal=False)
+        text, _ = _emit_text(args)
+        self._check('expected_annual.csv', text)
+
+    def test_monthly_real_projection_matches_expected(self):
+        args = argparse.Namespace(config=DEFAULT_CONFIG.parent / 'config_sources_monthly.json',
+                                  cache=DEFAULT_CACHE, nominal=False, aggregate='month')
+        text, _ = _emit_text(args)
+        self._check('expected_monthly.csv', text)

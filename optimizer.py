@@ -21,10 +21,11 @@ import time
 import json
 import logging
 import os
+import re
 import argparse
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial, update_wrapper
+from functools import partial
 from multiprocessing import Process
 from multiprocessing import Pipe
 from modules import data_output
@@ -46,22 +47,30 @@ logging.basicConfig(
 
 
 def _parse_args(argv=None):
-    year_selectors = {
+    fixed_selectors = {
         'first-to-last': data_filter.years_first_to_last,
         'first-to-all': data_filter.years_first_to_all,
-        'window-3': partial(data_filter.years_sliding_window, window_size=3),
-        'window-5': partial(data_filter.years_sliding_window, window_size=5),
-        'window-10': partial(data_filter.years_sliding_window, window_size=10),
-        'window-20': partial(data_filter.years_sliding_window, window_size=20),
         'all-to-last': data_filter.years_all_to_last,
         'all-to-all': data_filter.years_all_to_all,
     }
-    update_wrapper(year_selectors['window-3'], data_filter.years_sliding_window)
-    update_wrapper(year_selectors['window-5'], data_filter.years_sliding_window)
-    update_wrapper(year_selectors['window-10'], data_filter.years_sliding_window)
-    update_wrapper(year_selectors['window-20'], data_filter.years_sliding_window)
+
+    def sliding_window(window_size: int):
+        # functools.partial of a module-level function: worker processes are
+        # spawned (pickled) on Windows, local closures cannot be pickled
+        return partial(data_filter.years_sliding_window_capped, window_size=window_size)
+
+    def range_selector(value: str):
+        if value in fixed_selectors:
+            return fixed_selectors[value]
+        match = re.fullmatch(r'window-(\d+)', value)
+        if not match or int(match.group(1)) < 2:
+            raise argparse.ArgumentTypeError(
+                f'unknown range selector {value!r}; expected one of '
+                f'{", ".join(fixed_selectors)} or window-N with N >= 2')
+        return sliding_window(int(match.group(1)))
+
     parser = argparse.ArgumentParser(
-        argv,
+        prog=argv[0] if argv else None,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         epilog=', '.join([
             'Investment Portfolio Optimizer',
@@ -91,10 +100,14 @@ def _parse_args(argv=None):
         help='plot theoretical portfolio that uses asset with maximum CAGR '
              'every year. Plotted as green square. ')
     parser.add_argument(
-        '--years', choices=year_selectors.keys(),
-        default=list(year_selectors.keys())[0],
-        help=' '.join(['Select year ranges to average simulation data from'] +
-            [f'{opt} - {func.__doc__}' for opt, func in year_selectors.items()])
+        '--ranges', '--years', dest='ranges', metavar='RANGE',
+        type=range_selector, default='first-to-last',
+        help='select period ranges to average simulation data from '
+             '(a period is one CSV row: a year or a month): '
+             + '; '.join(f'{opt} - {(func.__doc__ or "").strip()}' for opt, func in fixed_selectors.items())
+             + '; window-N - all possible ranges of N periods, any N >= 2 '
+               '(a window not shorter than the history uses the full range); '
+               '--years is a legacy alias for --ranges'
     )
 
     parser.add_argument(
@@ -129,8 +142,7 @@ def _parse_args(argv=None):
         '--plot-jobs', type=int, default=0,
         help='worker processes for rendering graphs in the fast pipeline '
              '(0 = auto, up to 4, 1 = sequential)')
-    args = parser.parse_args()
-    args.years = year_selectors[args.years]
+    args = parser.parse_args(argv[1:] if argv else None)
     return args
 
 
@@ -202,7 +214,7 @@ def main(argv):
         static_portfolios))
     static_portfolios_simulated = list(map(
         partial(Portfolio.simulated,
-                year_range_selector_func=cmdline_args.years,
+                year_range_selector_func=cmdline_args.ranges,
                 asset_gain_per_year=market_yearly_gain),
         static_portfolios_aligned_to_market))
     logging.info('%d static portfolios will be plotted on all graphs', len(static_portfolios_simulated))
@@ -221,7 +233,7 @@ def main(argv):
         kwargs={
             'assets': market_assets,
             'percentage_step': cmdline_args.precision,
-            'year_range_selector_func': cmdline_args.years,
+            'year_range_selector_func': cmdline_args.ranges,
             'asset_gain_per_year': market_yearly_gain,
             'sink': simulated_sink,
             'chunk_size': cmdline_args.chunk,
@@ -277,12 +289,12 @@ def _run_fast_pipeline(cmdline_args, market_assets, market_yearly_gain,
     logging.info('+%.2fs :: %s allocations generated',
                  time.time() - time_start, f'{allocations.shape[0]:,}')
     stats = simulate_numpy.simulate_stats_parallel(
-        allocations, market_yearly_gain, cmdline_args.years, jobs=cmdline_args.sim_jobs)
+        allocations, market_yearly_gain, cmdline_args.ranges, jobs=cmdline_args.sim_jobs)
     time_sim_end = time.time()
     logging.info('+%.2fs :: simulated %s portfolios (vectorized), %d year ranges',
                  time.time() - time_start, f'{stats.shape[0]:,}',
                  len(simulate_numpy.year_range_index_slices(
-                     sorted(market_yearly_gain.keys()), cmdline_args.years)))
+                     sorted(market_yearly_gain.keys()), cmdline_args.ranges)))
     num_assets = (allocations != 0).sum(axis=1)
 
     plot_jobs = cmdline_args.plot_jobs

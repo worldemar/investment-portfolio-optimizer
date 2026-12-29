@@ -34,8 +34,102 @@ import json
 from pathlib import Path
 
 INFLATION_COLUMN = 'inflation_rub_growth'
+INFLATION_MONTH_COLUMN = 'cpi'
 FX_COLUMN = 'usdrub_growth'
 TICKERS_DIR = 'tickers'
+MONTHS_PER_YEAR = 12
+
+
+def ticker_monthly_growth(json_text: str) -> dict[str, float]:
+    """Monthly growth factors from a daily ``/data`` price JSON, keyed by 'YYYY-MM'.
+
+    A month has a factor when it has its own last positive close and the previous
+    month has one too (the same baseline rule as annualization).
+    """
+    rows = json.loads(json_text)
+    closes: dict[str, float] = {}
+    for row in sorted(rows, key=lambda r: r['date']):
+        close = row.get('close')
+        if close and close > 0:
+            closes[row['date'][:7]] = float(close)
+    months = sorted(closes)
+    factors = {}
+    for previous, current in zip(months, months[1:]):
+        factors[current] = closes[current] / closes[previous]
+    return factors
+
+
+def load_monthly_table(csv_text: str) -> dict[str, dict[str, float]]:
+    """Parse the wasm monthly CSV (growth factors) into 'YYYY-MM' -> column -> factor."""
+    reader = csv.reader(io.StringIO(csv_text))
+    rows = [row for row in reader if row]
+    columns = rows[0][1:]
+    table: dict[str, dict[str, float]] = {}
+    for row in rows[1:]:
+        factors = {column: float(cell) for column, cell in zip(columns, row[1:]) if cell}
+        table[row[0][:7]] = factors
+    return table
+
+
+def _month_growth(month: str, column: dict, monthly_table: dict,
+                  annual_table: dict, ticker_factors: dict) -> float | None:
+    """Growth factor of one column in one month from its declared source."""
+    if 'ticker' in column:
+        return ticker_factors[column['name']].get(month)
+    if 'month_column' in column:
+        return monthly_table.get(month, {}).get(column['month_column'])
+    year = month[:4]
+    annual = annual_return_pct(annual_table.get(year, {}), column['column'],
+                               usd_to_rub=column.get('usd_to_rub', False))
+    if annual is None:
+        return None
+    return (1.0 + annual / 100.0) ** (1.0 / MONTHS_PER_YEAR)
+
+
+def _monthly_cells(factors: list[float], month: str, monthly_table: dict, real: bool) -> list[str]:
+    """Format one month's growth factors into percent cells (deflating by CPI in real mode)."""
+    cells = []
+    for factor in factors:
+        growth = factor / monthly_table[month][INFLATION_MONTH_COLUMN] if real else factor
+        value = (growth - 1.0) * 100.0
+        if abs(value) < 0.005:  # avoid emitting '-0.00%' for values that round to zero
+            value = 0.0
+        cells.append(f'{value:.2f}%')
+    return cells
+
+
+def render_csv_monthly(config: dict, annual_table: dict, monthly_table: dict,
+                       cache_dir: Path, *, real: bool = True) -> str:
+    """Render a monthly-period CSV (rows 'YYYY-MM') from the monthly wasm table,
+    ticker JSONs and evenly-spread annual columns. Real mode deflates by monthly CPI."""
+    ticker_factors = {}
+    for column in config['columns']:
+        ticker = column.get('ticker')
+        if ticker:
+            path = cache_dir / TICKERS_DIR / f'{ticker}.json'
+            if not path.exists():
+                raise FileNotFoundError(
+                    f'ticker {ticker!r} is used by column {column["name"]!r} but '
+                    f'{path} is missing - run `python -m capital_gain sync` first')
+            ticker_factors[column['name']] = ticker_monthly_growth(
+                path.read_text(encoding='utf-8'))
+    usable = []
+    for month in sorted(monthly_table):
+        if real and INFLATION_MONTH_COLUMN not in monthly_table[month]:
+            continue
+        factors = [_month_growth(month, column, monthly_table, annual_table, ticker_factors)
+                   for column in config['columns']]
+        if all(factor is not None for factor in factors):
+            usable.append((month, factors))
+    if config.get('start_year'):
+        usable = [entry for entry in usable if entry[0] >= f"{config['start_year']}-01"]
+    if not usable:
+        raise ValueError('no months have complete data for the configured columns')
+    names = [column['name'] for column in config['columns']]
+    lines = [config.get('period_header', 'Период') + ',' + ','.join(names)]
+    for month, factors in usable:
+        lines.append(month + ',' + ','.join(_monthly_cells(factors, month, monthly_table, real)))
+    return '\n'.join(lines) + '\n'
 
 
 def ticker_annual_returns(json_text: str) -> dict[str, float]:

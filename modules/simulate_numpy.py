@@ -18,7 +18,10 @@ so the packed results are bit-identical to the pure-Python path.
 
 import concurrent.futures
 import logging
+import multiprocessing
 import os
+import threading
+import time
 import numpy
 
 # column order matches Portfolio.serialize(): 8f
@@ -121,13 +124,17 @@ def _simulate_range(allocations_w: numpy.ndarray, gain_matrix: numpy.ndarray,
 
 # pylint: disable=too-many-locals
 def simulate_stats(allocations_w: numpy.ndarray, asset_gain_per_year: dict[str, list[float]],
-                   year_range_selector_func, block_rows: int = 262144) -> numpy.ndarray:
+                   year_range_selector_func, block_rows: int = 262144,
+                   progress_counter=None) -> numpy.ndarray:
     """Returns (m, 8) float32 array matching Portfolio.serialize() column order.
     Averaging over year ranges is accumulated sequentially in selector order,
     as the scalar code does with sum()/len().
     Portfolios are processed in blocks of `block_rows` rows so peak memory
     stays bounded no matter how large the allocation space is;
-    per-row arithmetic and its order do not depend on the block size."""
+    per-row arithmetic and its order do not depend on the block size.
+    `progress_counter` (optional multiprocessing.Value) is incremented once per
+    completed year range, purely for progress reporting — it never feeds back
+    into the numbers."""
     years = sorted(asset_gain_per_year.keys())
     gain_matrix = numpy.array([asset_gain_per_year[y] for y in years], dtype=numpy.float64)
     ranges = year_range_index_slices(years, year_range_selector_func)
@@ -142,6 +149,9 @@ def simulate_stats(allocations_w: numpy.ndarray, asset_gain_per_year: dict[str, 
         sums = numpy.zeros((block.shape[0], 6), dtype=numpy.float64)
         for start, end in ranges:
             sums += _simulate_range(block, gain_matrix, start, end, annual[:block.shape[0]])
+            if progress_counter is not None:
+                with progress_counter.get_lock():
+                    progress_counter.value += 1
         avg = sums / len(ranges)
         # the scalar code unpacks with: (sum(v)/len(s) for v in zip(*stats))
         # and stores each column divided independently — identical per column.
@@ -165,14 +175,16 @@ def simulate_stats(allocations_w: numpy.ndarray, asset_gain_per_year: dict[str, 
 _WORKER = {}
 
 
-def _worker_init(asset_gain_per_year, year_range_selector_func):
+def _worker_init(asset_gain_per_year, year_range_selector_func, progress_counter=None):
     _WORKER['asset_gain_per_year'] = asset_gain_per_year
     _WORKER['year_range_selector_func'] = year_range_selector_func
+    _WORKER['progress_counter'] = progress_counter
 
 
 def _worker_simulate(block):
     return simulate_stats(block, _WORKER['asset_gain_per_year'],
-                          _WORKER['year_range_selector_func'])
+                          _WORKER['year_range_selector_func'],
+                          progress_counter=_WORKER.get('progress_counter'))
 
 
 # pylint: disable=too-many-arguments
@@ -194,12 +206,14 @@ def simulate_stats_parallel(allocations: numpy.ndarray, asset_gain_per_year: dic
     total_rows = allocations.shape[0]
     if jobs == 0:
         jobs = os.cpu_count() or 1
-    if jobs <= 1 or total_rows < min_parallel_rows:
-        return simulate_stats(allocations, asset_gain_per_year, year_range_selector_func)
     years = sorted(asset_gain_per_year.keys())
     ranges = year_range_index_slices(years, year_range_selector_func)
     if not ranges:
         raise ValueError('year range selector produced no ranges')
+    logging.info('simulation: %s portfolios x %d ranges', f'{total_rows:,}', len(ranges))
+    if len(ranges) > 3000:
+        logging.info('runtime grows with the number of ranges: consider --ranges=window-N '
+                     'instead of all-to-all for long (e.g. monthly) period grids')
     max_years = max(end - start + 1 for start, end in ranges)
     rows_per_worker = max(1024, worker_memory_budget_bytes // (jobs * max_years * 8))
     # aim for at least `jobs` blocks so no worker idles while whole blocks
@@ -211,9 +225,47 @@ def simulate_stats_parallel(allocations: numpy.ndarray, asset_gain_per_year: dic
               for start in range(0, total_rows, block_rows)]
     logging.debug('simulation parallel: %d jobs, %d blocks of %d rows',
                   jobs, len(blocks), block_rows)
-    with concurrent.futures.ProcessPoolExecutor(
-            max_workers=min(jobs, len(blocks)),
-            initializer=_worker_init,
-            initargs=(asset_gain_per_year, year_range_selector_func)) as pool:
-        results = list(pool.map(_worker_simulate, blocks, chunksize=1))
+    logging.info('simulation: split into %d blocks', len(blocks))
+    time_start = time.time()
+    # work unit = one year range simulated for one row block ('range-blocks');
+    # len(blocks) blocks each loop over the same len(ranges) ranges
+    total_units = len(blocks) * len(ranges)
+    counter = multiprocessing.Value('i', 0)
+
+    stop_watch = threading.Event()
+
+    def _watch():
+        # workers finish their blocks in a crowd near the end (oversubscribed
+        # cores), so block-completion lines alone leave a long silence first;
+        # this single heartbeat line reports the shared progress regularly
+        while not stop_watch.wait(10.0):
+            done = counter.value
+            logging.info('+%.1fs :: simulation progress %.1f%% (%d/%d range-blocks)',
+                         time.time() - time_start, 100.0 * done / total_units,
+                         done, total_units)
+
+    watcher = threading.Thread(target=_watch, daemon=True)
+    watcher.start()
+    results: list[numpy.ndarray] = []
+    try:
+        if jobs <= 1 or total_rows < min_parallel_rows:
+            for block in blocks:
+                results.append(simulate_stats(block, asset_gain_per_year, year_range_selector_func,
+                                              progress_counter=counter))
+        else:
+            results = [None] * len(blocks)  # type: ignore[list-item]
+            with concurrent.futures.ProcessPoolExecutor(
+                    max_workers=min(jobs, len(blocks)),
+                    initializer=_worker_init,
+                    initargs=(asset_gain_per_year, year_range_selector_func,
+                              counter)) as pool:
+                futures = {pool.submit(_worker_simulate, block): index
+                           for index, block in enumerate(blocks)}
+                for future in concurrent.futures.as_completed(futures):
+                    results[futures[future]] = future.result()
+    finally:
+        stop_watch.set()
+        watcher.join(timeout=1.0)
+    logging.info('+%.1fs :: simulation progress 100.0%% (%d/%d range-blocks) done',
+                 time.time() - time_start, counter.value, total_units)
     return numpy.concatenate(results)

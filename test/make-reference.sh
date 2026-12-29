@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate golden reference data (test/reference-data/) from the CURRENT checkout.
+# Regenerate reference data (test/reference-data/) from the CURRENT checkout.
 # Run this on the branch that defines truth (main), after intentional changes
 # to simulation/plot data were reviewed. See test/README.md.
 set -euo pipefail

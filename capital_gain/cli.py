@@ -54,6 +54,12 @@ def _emit_text(args: argparse.Namespace) -> tuple[str, dict]:
     config = load_config(args.config)
     annual_text = (args.cache / sync_module.ANNUAL_CACHE_NAME).read_text(encoding='utf-8')
     _, table = emit.load_annual_table(annual_text)
+    if getattr(args, 'aggregate', 'year') == 'month':
+        monthly_text = (args.cache / sync_module.MONTHLY_CACHE_NAME).read_text(encoding='utf-8')
+        monthly_table = emit.load_monthly_table(monthly_text)
+        text = emit.render_csv_monthly(config, table, monthly_table, args.cache,
+                                       real=not args.nominal)
+        return text, config
     table = emit.enrich_with_ticker_data(config, table, args.cache)
     return emit.render_csv(config, table, real=not args.nominal), config
 
@@ -112,11 +118,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser('sync', help='download raw data into the cache (network)')
 
     emit_parser = sub.add_parser('emit', help='render CSV from cache (offline, deterministic)')
+    emit_parser.add_argument('--aggregate', choices=['year', 'month'], default='year',
+                             help='row period of the projection (default: %(default)s)')
     emit_parser.add_argument('--nominal', action='store_true',
                              help='nominal returns instead of inflation-adjusted (real) ones')
     emit_parser.add_argument('--output', type=Path, help='write to file instead of stdout')
 
     check_parser = sub.add_parser('check', help='compare emit output with a reference CSV')
+    check_parser.add_argument('--aggregate', choices=['year', 'month'], default='year',
+                              help='row period of the projection (default: %(default)s)')
     check_parser.add_argument('--reference', type=Path, default=DEFAULT_REFERENCE,
                               help='reference config_returns.csv (default: %(default)s)')
     check_parser.add_argument('--tolerance', type=float, default=1.5,
