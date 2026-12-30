@@ -16,10 +16,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""CLI for the capital-gain.ru importer: sync | emit | check.
+"""CLI for the capital-gain.ru importer: sync | catalog | emit | check.
 
 Examples:
     python -m capital_gain sync                 # refresh raw data cache (needs network)
+    python -m capital_gain catalog --snippet    # list/pick available asset columns
     python -m capital_gain emit --output out.csv
     python -m capital_gain check --tolerance 1.2   # compare emit with config_returns.csv
 
@@ -42,8 +43,16 @@ DEFAULT_REFERENCE = PACKAGE_DIR.parent / 'configs' / 'config_returns.csv'
 
 
 def load_config(path: Path) -> dict:
-    """Load the column/source configuration JSON."""
-    return json.loads(path.read_text(encoding='utf-8'))
+    """Load the column/source configuration JSON.
+
+    Whole-line `#` comments are allowed (and ignored) so the config can carry
+    a commented-out catalog of candidate assets: uncomment what you need.
+    A comment must start the line - `#` inside values is not supported.
+    """
+    text = path.read_text(encoding='utf-8')
+    body = '\n'.join(line for line in text.splitlines()
+                     if not line.lstrip().startswith('#'))
+    return json.loads(body)
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
@@ -126,6 +135,109 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+# the site names some monthly columns differently from the annual slugs that
+# names.json is keyed by; map monthly column -> names.json slug
+MONTHLY_NAME_ALIASES = {
+    'cpi': 'inflation',
+    'money_rub': 'money',
+    'acwi_imi_rub': 'acwiimi',
+    'gold_lbma_am_rub': 'gold',
+    'rucbtrns': 'rucbitr',
+}
+
+
+def _source_label(column_name: str, names: dict) -> str:
+    """Human-readable label for a raw table column via names.json asset slugs."""
+    slug = MONTHLY_NAME_ALIASES.get(column_name)
+    if slug is None:
+        slug = re.sub(r'_(?:rub|usd)_growth$', '', column_name)
+        slug = re.sub(r'_growth$', '', slug)
+    entry = names.get(slug) or names.get(column_name)
+    if not entry:
+        return column_name
+    label = entry.get('name', column_name)
+    description = entry.get('description')
+    return f'{label} [{description}]' if description else label
+
+
+def _periods_by_column(args: argparse.Namespace) -> dict[str, tuple[str, str]]:
+    """column -> (first period with data, last period with data) for one table."""
+    if args.aggregate == 'month':
+        text = (args.cache / sync_module.MONTHLY_CACHE_NAME).read_text(encoding='utf-8')
+        periods = {period: sorted(values)
+                   for period, values in emit.load_monthly_table(text).items()}
+    else:
+        text = (args.cache / sync_module.ANNUAL_CACHE_NAME).read_text(encoding='utf-8')
+        _, table = emit.load_annual_table(text)
+        periods = {period: sorted(values) for period, values in table.items()}
+    spans: dict[str, tuple[str, str]] = {}
+    for period, columns in periods.items():
+        for column in columns:
+            first, last = spans.get(column, (period, period))
+            spans[column] = (min(first, period), max(last, period))
+    return spans
+
+
+def _print_ticker_section(args: argparse.Namespace, used: set) -> None:
+    """List (or snippet) the /data/<TICKER>.json histories the site serves."""
+    tickers_path = PACKAGE_DIR / 'tickers.json'
+    if not tickers_path.exists():
+        return
+    tickers = json.loads(tickers_path.read_text(encoding='utf-8'))
+    if not args.snippet:
+        print('\nLive tickers (the ONLY histories the site serves from '
+              '/data/<TICKER>.json; needs sync, any other ticker 404s):')
+    for ticker, meta in tickers.items():
+        label = f"{meta['name']} [{meta['provider']}, {meta['level']}]"
+        cached = 'd' if (args.cache / 'tickers' / f'{ticker}.json').exists() else ' '
+        if args.snippet:
+            print(f'# {ticker}  {meta["currency"]}  {label}')
+            print(f'# also add "{ticker}" to "live_tickers" and run sync')
+            print(f'# {{ "name": "{meta["name"]}", "column": "json:{ticker}", '
+                  f'"ticker": "{ticker}" }},')
+        else:
+            mark = '*' if ticker in used else ' '
+            print(f'{mark}{cached} {ticker:12} {meta["currency"]}  {label}')
+
+
+def cmd_catalog(args: argparse.Namespace) -> int:
+    """`catalog` subcommand: list available source columns with names and history."""
+    names_path = PACKAGE_DIR / 'names.json'
+    names = json.loads(names_path.read_text(encoding='utf-8')) if names_path.exists() else {}
+    config = load_config(args.config)
+    used = set()
+    for column in config.get('columns', []):
+        for key in ('column', 'month_column', 'ticker'):
+            if column.get(key):
+                used.add(column[key])
+
+    spans = _periods_by_column(args)
+    for column in sorted(spans):
+        first, last = spans[column]
+        mark = '*' if column in used else ' '
+        if args.snippet:
+            print(f'# {column}  {_source_label(column, names)}  ({first}..{last})')
+            print(f'# {{ "name": "{_source_label(column, names)}", '
+                  f'"column": "{column}" }},')
+        else:
+            print(f'{mark} {column:34} {first}..{last}  {_source_label(column, names)}')
+
+    _print_ticker_section(args, used)
+
+    if args.snippet:
+        print('#\n# uncomment a pair (or write your own) in', args.config)
+    else:
+        print('\n* = already used by', args.config.name,
+              '| d = daily JSON already in cache/tickers/')
+        if args.aggregate == 'month':
+            print('These are ALL true monthly series the site publishes; every other')
+            print('asset gets monthly projection by spreading its ANNUAL return')
+            print('(1+a)^(1/12)-1 - see `catalog` without --aggregate for the full list.')
+        print('add an asset: copy a "column" value into a config entry, '
+              'see the section "Updating market data" in README.md')
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Assemble the argparse tree for all subcommands."""
     parser = argparse.ArgumentParser(prog='capital_gain',
@@ -137,6 +249,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest='command', required=True)
 
     sub.add_parser('sync', help='download raw data into the cache (network)')
+
+    catalog_parser = sub.add_parser('catalog',
+                                    help='list available source columns (offline)')
+    catalog_parser.add_argument('--aggregate', choices=['year', 'month'], default='year',
+                                help='which table to list (default: %(default)s)')
+    catalog_parser.add_argument('--snippet', action='store_true',
+                                help='print commented JSON entries to paste into the config')
 
     emit_parser = sub.add_parser('emit', help='render CSV from cache (offline, deterministic)')
     emit_parser.add_argument('--aggregate', choices=['year', 'month'], default='year',
@@ -169,7 +288,8 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point: parse arguments and dispatch to a subcommand."""
     _force_utf8_output()
     args = build_parser().parse_args(argv)
-    handlers = {'sync': cmd_sync, 'emit': cmd_emit, 'check': cmd_check}
+    handlers = {'sync': cmd_sync, 'emit': cmd_emit, 'check': cmd_check,
+                'catalog': cmd_catalog}
     try:
         return handlers[args.command](args)
     except (OSError, ValueError) as exc:

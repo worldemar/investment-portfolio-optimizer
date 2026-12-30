@@ -29,7 +29,8 @@ from pathlib import Path
 import pytest
 
 from capital_gain import emit
-from capital_gain.cli import DEFAULT_CACHE, DEFAULT_CONFIG, DEFAULT_REFERENCE, _emit_text, main
+from capital_gain.cli import (DEFAULT_CACHE, DEFAULT_CONFIG, DEFAULT_REFERENCE, _emit_text,
+                              load_config, main)
 from capital_gain.sync import ANNUAL_CACHE_NAME, sync
 from capital_gain.wasm_tables import MIN_ROWS_PER_TABLE, extract_tables
 
@@ -241,8 +242,7 @@ class TestTickerSource:
 
     def test_repo_mreftr_projection(self):
         """The shipped demo config projects real MREFTR years from the committed cache."""
-        config = json.loads((DEFAULT_CONFIG.parent / 'config_sources_mreftr.json')
-                            .read_text(encoding='utf-8'))
+        config = load_config(DEFAULT_CONFIG.parent / 'config_sources_mreftr.json')
         annual_text = (DEFAULT_CACHE / 'annual_assets.csv').read_text(encoding='utf-8')
         _, table = emit.load_annual_table(annual_text)
         table = emit.enrich_with_ticker_data(config, table, DEFAULT_CACHE)
@@ -313,8 +313,7 @@ class TestMonthlyAggregate:
         assert factors['2024-01'] == pytest.approx(1.03)
 
     def test_repo_monthly_projection_shape(self):
-        config = json.loads((DEFAULT_CONFIG.parent / 'config_sources_monthly.json')
-                            .read_text(encoding='utf-8'))
+        config = load_config(DEFAULT_CONFIG.parent / 'config_sources_monthly.json')
         annual_text = (DEFAULT_CACHE / 'annual_assets.csv').read_text(encoding='utf-8')
         _, annual_table = emit.load_annual_table(annual_text)
         monthly_table = emit.load_monthly_table(
@@ -355,7 +354,7 @@ class TestAgainstHandmadeCsv:
 
     def test_every_configured_column_has_site_name(self):
         names = json.loads((DEFAULT_CONFIG.parent / 'names.json').read_text(encoding='utf-8'))
-        config = json.loads(DEFAULT_CONFIG.read_text(encoding='utf-8'))
+        config = load_config(DEFAULT_CONFIG)
         for column in config['columns']:
             slug = column['column'].split('_')[0]
             assert slug in names, f'no site name for {slug}'
@@ -393,3 +392,46 @@ class TestProjectionOutputs:
                                   cache=DEFAULT_CACHE, nominal=False, aggregate='month')
         text, _ = _emit_text(args)
         self._check('expected_monthly.csv', text)
+
+
+class TestCatalog:
+    """`catalog` answers "where do the column names come from" from the repo alone."""
+
+    def test_annual_catalog_shows_columns_names_and_history(self, capsys):
+        assert main(['catalog']) == 0
+        out = capsys.readouterr().out
+        assert 'mcftr_rub_growth' in out
+        assert 'Акции РФ' in out                 # human label via names.json
+        assert '1871' in out                     # history depth per column
+        assert '* ' in out                       # marker for columns already configured
+
+    def test_monthly_catalog_resolves_monthly_aliases(self, capsys):
+        assert main(['catalog', '--aggregate', 'month']) == 0
+        out = capsys.readouterr().out
+        assert 'money_rub ' in out
+        assert 'Денежный рынок' in out            # money_rub -> money slug alias
+        assert '2003-01' in out
+
+    def test_snippet_lines_uncomment_into_valid_json(self, capsys):
+        assert main(['catalog', '--snippet']) == 0
+        out = capsys.readouterr().out
+        entries = [line[2:].rstrip().rstrip(',')
+                   for line in out.splitlines() if line.startswith('# { ')]
+        assert len(entries) > 100
+        parsed = json.loads('[' + ','.join(entries) + ']')
+        columns = [entry['column'] for entry in parsed]
+        assert 'mcftr_rub_growth' in columns
+        assert 'json:SP500TR' in columns      # ticker entries are valid too
+
+    def test_catalog_lists_live_tickers_from_bundle_extract(self, capsys):
+        assert main(['catalog']) == 0
+        out = capsys.readouterr().out
+        assert 'SP500TR' in out               # extracted into tickers.json
+        assert 'MREFTR' in out
+        assert ' d MREFTR' in out             # daily JSON already cached
+
+    def test_config_allows_whole_line_comments(self, tmp_path):
+        path = tmp_path / 'config.json'
+        path.write_text('{\n# { "name": "Золото", "column": "gold_rub_growth" },\n'
+                        '  "columns": []\n}\n', encoding='utf-8')
+        assert load_config(path) == {'columns': []}

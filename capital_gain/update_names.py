@@ -16,11 +16,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""One-off helper: regenerate names.json from the capital-gain.ru JS bundle.
+"""One-off helper: regenerate names.json and tickers.json from the capital-gain.ru JS bundle.
 
 The site keeps two parallel dictionaries in its frontend bundle: short asset
 names (as shown in portfolio composition pickers) and long source descriptions.
-Legend labels are built as 'SLUG - short name'. Download the bundle manually
+Legend labels are built as 'SLUG - short name'. It also keeps the catalog of
+`/data/<TICKER>.json` price histories it serves (the endpoint does NOT proxy
+arbitrary MOEX tickers - only these). Download the bundle manually
 (its file name is content-hashed):
 
     curl -s https://capital-gain.ru/app/ | grep -o 'index-[^"]*\\.js'
@@ -36,6 +38,9 @@ from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 FIRST_KEY = 'acwiimi:`Акции всего мира'
+
+TICKER_OBJECT = re.compile(r'\{[^{}]*?ticker:`([A-Z0-9]+)`[^{}]*?\}')
+TICKER_FIELDS = re.compile(r'(currency|provider|name|group|subgroup|level):`?([^`,}]*)`?')
 
 
 def extract_dict(js_text: str, start_key: str) -> dict[str, str]:
@@ -58,8 +63,25 @@ def extract_dict(js_text: str, start_key: str) -> dict[str, str]:
     return pairs
 
 
+def extract_tickers(js_text: str) -> dict[str, dict]:
+    """Extract the catalog of /data/<TICKER>.json histories the site serves."""
+    tickers: dict[str, dict] = {}
+    for match in TICKER_OBJECT.finditer(js_text):
+        block = match.group(0)
+        fields = dict(TICKER_FIELDS.findall(block))
+        ticker = match.group(1)
+        entry = {'currency': fields.get('currency', ''),
+                 'provider': fields.get('provider', ''),
+                 'name': fields.get('name', ''),
+                 'level': fields.get('level', '').split('.')[-1]}
+        # keep the richest occurrence (some tickers appear twice in the bundle)
+        if ticker not in tickers or len(entry['name']) > len(tickers[ticker]['name']):
+            tickers[ticker] = entry
+    return dict(sorted(tickers.items()))
+
+
 def main(bundle_path: str) -> int:
-    """Build names.json (slug -> name + description) from a downloaded JS bundle."""
+    """Build names.json and tickers.json from a downloaded JS bundle."""
     js_text = Path(bundle_path).read_text(encoding='utf-8')
     names = extract_dict(js_text, FIRST_KEY)
     first_desc = 'acwiimi:`MSCI ACWI IMI Net'
@@ -72,6 +94,11 @@ def main(bundle_path: str) -> int:
     out.write_text(json.dumps(combined, indent=2, ensure_ascii=False) + '\n', encoding='utf-8',
                    newline='\n')
     print(f'{out}: {len(combined)} assets')
+    tickers = extract_tickers(js_text)
+    out = PACKAGE_DIR / 'tickers.json'
+    out.write_text(json.dumps(tickers, indent=2, ensure_ascii=False) + '\n', encoding='utf-8',
+                   newline='\n')
+    print(f'{out}: {len(tickers)} live tickers')
     return 0
 
 

@@ -112,6 +112,20 @@ projection or vice versa. The primitives are the same:
 the site, to label graph legends like `REALTY - Жильё в РФ`; regenerate with
 `python capital_gain/update_names.py <downloaded-bundle.js>`.
 
+**Adding an asset:** run `python -m capital_gain catalog` (offline) - it lists every
+importable column with its human name, description and available history, and marks the
+ones the current config already uses. `catalog --aggregate month` lists true monthly
+series; `catalog --snippet` prints ready-made JSON entries as comments. The source
+configs allow whole-line `#` comments and ship with the full catalog commented out at
+the bottom - uncomment an entry inside the `columns` array, then `emit` and `check`.
+
+`catalog` also lists the live tickers of the second data source, daily-price histories
+served as `https://capital-gain.ru/data/<TICKER>.json` (the `json:` columns). Note the
+endpoint only answers for those ~64 tickers - it is not a general MOEX proxy, arbitrary
+symbols 404. The list lives in [capital_gain/tickers.json](capital_gain/tickers.json)
+and is extracted from the site bundle together with `names.json` by
+`python capital_gain/update_names.py <downloaded-bundle.js>`.
+
 Columns can also come from daily price JSONs: list the ticker in `live_tickers`
 (downloaded into `cache/tickers/` by `sync`) and add `"ticker": "MREFTR"` to a column.
 Such columns are annualized as last-close-of-year over last-close-of-previous-year,
