@@ -77,11 +77,11 @@ def _parse_args(argv=None):
         help='simulation precision: plot portfolios that have assets allocated\n'
              'to multiple of this percentage')
     parser.add_argument(
-        '--hull', type=int, default=0,
+        '--hull', type=int, default=3,
         help='filter portfolios: use hull algorithm to plot only given ConvexHull layers '
              'of portfolios in coordinate space. Set to 0 to disable filter.')
     parser.add_argument(
-        '--edge', type=int, default=0,
+        '--edge', type=int, default=2,
         help='filter portfolios: show edges of portfolio space '
              'by plotting portfolios having up to N assets allocated, '
              '-- Set to 0 to disable filter (will plot a lot, slow). '
