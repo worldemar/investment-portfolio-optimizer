@@ -1,0 +1,230 @@
+{
+  "acwiimi": {
+    "name": "Акции всего мира (all cap)",
+    "description": "MSCI ACWI IMI Net, MSCI ACWI Gross (до 1995)"
+  },
+  "world": {
+    "name": "Акции развитых стран",
+    "description": "MSCI World Net, University of Bonn, 16 стран EW (до 1970)"
+  },
+  "worldexusa": {
+    "name": "Акции развитых стран (кроме США)",
+    "description": "MSCI World ex USA Net"
+  },
+  "worldval": {
+    "name": "Акции развитых стран (value)",
+    "description": "MSCI World Value Net"
+  },
+  "worldsm": {
+    "name": "Акции развитых стран (small cap)",
+    "description": "MSCI World Small Cap Net"
+  },
+  "worldsmv": {
+    "name": "Акции развитых стран (small cap value)",
+    "description": "MSCI World Small Cap Value Net"
+  },
+  "emimi": {
+    "name": "Акции развив. стран",
+    "description": "MSCI EM IMI Net, MSCI EM Gross (до 1995)"
+  },
+  "ch": {
+    "name": "Акции Китая",
+    "description": "MSCI China Net"
+  },
+  "in": {
+    "name": "Акции Индии",
+    "description": "MSCI India Net"
+  },
+  "br": {
+    "name": "Акции Бразилии",
+    "description": "MSCI Brazil Net"
+  },
+  "mcftr": {
+    "name": "Акции РФ",
+    "description": "Индекс МосБиржи полной доходности (MCFTR), IMOEX (до 2005)"
+  },
+  "mebctr": {
+    "name": "Акции РФ (голубые фишки)",
+    "description": "Индексы МосБиржи голубых фишек полной доходности (MEBCTR)"
+  },
+  "mesmtr": {
+    "name": "Акции РФ (mid and small cap)",
+    "description": "Индекс МосБиржи сред. и мал. капитализации полной доходности (MESMTR)"
+  },
+  "usa": {
+    "name": "Акции США",
+    "description": "MSCI USA Net, Shiller S&P 500 TR (до 1970)"
+  },
+  "usaval": {
+    "name": "Акции США (value)",
+    "description": "MSCI USA Value Net"
+  },
+  "usasm": {
+    "name": "Акции США (small cap)",
+    "description": "MSCI USA Small Cap Net, Damodaran US Small cap (до 2000)"
+  },
+  "usasmv": {
+    "name": "Акции США (small cap value)",
+    "description": "MSCI USA Small Cap Value Net"
+  },
+  "jp": {
+    "name": "Акции Японии",
+    "description": "MSCI Japan Net, University of Bonn (до 1970)"
+  },
+  "de": {
+    "name": "Акции Германии",
+    "description": "MSCI Germany Net, University of Bonn (до 1970)"
+  },
+  "uk": {
+    "name": "Акции Великобритании",
+    "description": "MSCI UK Net, University of Bonn (до 1970)"
+  },
+  "fr": {
+    "name": "Акции Франции",
+    "description": "MSCI France Net, University of Bonn (до 1970)"
+  },
+  "opifdn": {
+    "name": "ОПИФ российских акций",
+    "description": "УК Первая (ранее – Добрыня Никитич)"
+  },
+  "legatruh": {
+    "name": "Облигации всего мира (USD hedged)",
+    "description": "BloomBarc Global Aggregate Bond, FTSE WGBI до 1991 (USD hedged)"
+  },
+  "legatruu": {
+    "name": "Облигации всего мира",
+    "description": "BloomBarc Global Aggregate Bond, FTSE WGBI до 1991 (USD)"
+  },
+  "ustshort": {
+    "name": "Гос. облигации США (короткие)",
+    "description": "Vanguard (VFISX), FRED (2-year maturity, до 1992)"
+  },
+  "ustint": {
+    "name": "Гос. облигации США (средние)",
+    "description": "Vanguard (VFITX), FRED (5-year maturity, до 1992)"
+  },
+  "ustlong": {
+    "name": "Гос. облигации США (длинные)",
+    "description": "Vanguard (VUSTX), University of Bonn 10-year (TR, до 1987)"
+  },
+  "ustips": {
+    "name": "Гос. облигации США (TIPS)",
+    "description": "Vanguard (VIPSX)"
+  },
+  "rgbitr": {
+    "name": "Гос. облигации РФ",
+    "description": "Индекс МосБиржи RGBITR"
+  },
+  "rgbitr3y": {
+    "name": "Гос. облигации РФ (до 3 лет)",
+    "description": "Индекс МосБиржи RGBITR3Y"
+  },
+  "rugbinftr": {
+    "name": "Гос. облигации РФ (ОФЗ-ИН)",
+    "description": "Индекс МосБиржи RUGBINFTR, индекс ОФЗ-ИН от Capital-Gain.ru (до 2020)"
+  },
+  "rucbitr": {
+    "name": "Корп. облигации РФ",
+    "description": "Индекс МосБиржи RUCBITR"
+  },
+  "rucbitr3y": {
+    "name": "Корп. облигации РФ (до 3 лет)",
+    "description": "Индекс МосБиржи RUCBITR3Y"
+  },
+  "opifim": {
+    "name": "ОПИФ российских облигаций",
+    "description": "УК Первая (ранее – Илья Муромец)"
+  },
+  "deposit": {
+    "name": "Депозиты в рублях (до года)",
+    "description": "Депозиты в рублях до года (кроме «до востребования»), ЦБ"
+  },
+  "depositusd": {
+    "name": "Депозиты в долл. США (до года)",
+    "description": "Депозиты в долларах США до года (кроме «до востребования»), ЦБ"
+  },
+  "depositeur": {
+    "name": "Депозиты в евро (до года)",
+    "description": "Депозиты в евро до года (кроме «до востребования»), ЦБ"
+  },
+  "ustbill": {
+    "name": "Казначейские векселя США",
+    "description": "Solactive 1-3m US T-Bill, Damodaran 3m T.Bill (до 2010), Shiller 1y (до 1928)"
+  },
+  "money": {
+    "name": "Денежный рынок ₽",
+    "description": "RUSFAR, RUONIA (до 2018), MIACR (1 день, до 2010)"
+  },
+  "usd": {
+    "name": "Доллар США",
+    "description": "Курс ЦБ РФ"
+  },
+  "eur": {
+    "name": "Евро",
+    "description": "Курс ЦБ РФ"
+  },
+  "reit": {
+    "name": "REITs",
+    "description": "FTSE Nareit Equity REITs (TR)"
+  },
+  "realty": {
+    "name": "Жильё в РФ",
+    "description": "Цены на вторичном рынке жилья по РФ, Росстат"
+  },
+  "gold": {
+    "name": "Золото",
+    "description": "LBMA AM fixing, National Mining Association (до 1968)"
+  },
+  "silver": {
+    "name": "Серебро",
+    "description": "LBMA AM fixing"
+  },
+  "commod": {
+    "name": "Биржевые товары",
+    "description": "S&P GSCI Commodity, AQR (до 1970)"
+  },
+  "btc": {
+    "name": "Bitcoin",
+    "description": "Bitfinex"
+  },
+  "eth": {
+    "name": "Ethereum",
+    "description": "Bitfinex"
+  },
+  "portfolio_0": {
+    "name": "Портфель 1",
+    "description": ""
+  },
+  "portfolio_1": {
+    "name": "Портфель 2",
+    "description": ""
+  },
+  "portfolio_2": {
+    "name": "Портфель 3",
+    "description": ""
+  },
+  "inflation": {
+    "name": "Инфляция",
+    "description": ""
+  },
+  "inflation_delta": {
+    "name": "Δ Инфляции",
+    "description": ""
+  },
+  "riskfree_rub": {
+    "name": "Депозиты в РФ (до года)",
+    "description": "Депозиты в РФ до года (кроме «до востребования»), ЦБ"
+  },
+  "riskfree_usd": {
+    "name": "Казначейские векселя США",
+    "description": "Solactive 1-3m US T-Bill, Damodaran 3m T.Bill (до 2010), Shiller 1y (до 1928)"
+  },
+  "defensive": {
+    "name": "Все защитные активы",
+    "description": ""
+  },
+  "usdrub": {
+    "name": "Курс рубля (ЦБ РФ)",
+    "description": ""
+  }
+}

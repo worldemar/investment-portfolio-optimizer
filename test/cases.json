@@ -1,0 +1,106 @@
+[
+  {
+    "name": "main-p10-first-to-last",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "first-to-last"]
+  },
+  {
+    "name": "main-p10-window5",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "window-5"]
+  },
+  {
+    "name": "main-p10-window20-capped",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "2", "--edge", "1",
+             "--ranges", "window-20"]
+  },
+  {
+    "name": "main-p10-all-to-all",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "3", "--edge", "2",
+             "--ranges", "all-to-all"]
+  },
+  {
+    "name": "main-p10-window3-edge0",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "0",
+             "--ranges", "window-3"]
+  },
+  {
+    "name": "main-p10-minmax-first-to-all",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "first-to-all", "--min", "--max"]
+  },
+  {
+    "name": "main-p5-window5-heavy",
+    "args": ["--config-returns", "test/configs/main/config_returns.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "5", "--hull", "3", "--edge", "2",
+             "--ranges", "window-5"]
+  },
+  {
+    "name": "main-monthly-p10-first-to-last",
+    "args": ["--config-returns", "test/configs/main/config_returns_monthly.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "first-to-last"]
+  },
+  {
+    "name": "main-monthly-p10-window36",
+    "args": ["--config-returns", "test/configs/main/config_returns_monthly.csv",
+             "--config-colors", "test/configs/main/config_colors.json",
+             "--config-portfolios", "test/configs/main/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "window-36"]
+  },
+  {
+    "name": "alt1-p10-first-to-last",
+    "args": ["--config-returns", "test/configs/alt1/config_returns.csv",
+             "--config-colors", "test/configs/alt1/config_colors.json",
+             "--config-portfolios", "test/configs/alt1/config_portfolios.json",
+             "--precision", "10", "--hull", "1", "--edge", "2",
+             "--ranges", "first-to-last"]
+  },
+  {
+    "name": "alt1-p5-all-to-all",
+    "args": ["--config-returns", "test/configs/alt1/config_returns.csv",
+             "--config-colors", "test/configs/alt1/config_colors.json",
+             "--config-portfolios", "test/configs/alt1/config_portfolios.json",
+             "--precision", "5", "--hull", "2", "--edge", "0",
+             "--ranges", "all-to-all"]
+  },
+  {
+    "name": "alt1-p10-hull0-edge2",
+    "args": ["--config-returns", "test/configs/alt1/config_returns.csv",
+             "--config-colors", "test/configs/alt1/config_colors.json",
+             "--config-portfolios", "test/configs/alt1/config_portfolios.json",
+             "--precision", "10", "--hull", "0", "--edge", "2",
+             "--ranges", "all-to-all"]
+  },
+  {
+    "name": "alt1-p10-minmax-window3",
+    "args": ["--config-returns", "test/configs/alt1/config_returns.csv",
+             "--config-colors", "test/configs/alt1/config_colors.json",
+             "--config-portfolios", "test/configs/alt1/config_portfolios.json",
+             "--precision", "10", "--hull", "3", "--edge", "2",
+             "--ranges", "window-3", "--min", "--max"]
+  }
+]

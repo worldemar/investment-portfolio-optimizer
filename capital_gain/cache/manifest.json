@@ -1,0 +1,35 @@
+{
+  "entries": {
+    "annual_assets.csv": {
+      "source_url": "https://capital-gain.ru/app/app.wasm",
+      "fetched_at": "2026-12-30T08:09:14+00:00",
+      "sha256": "d174776d01fb75f6526137d9504bbf3e45ce8a79f1366fddef27dc16e57b63e2",
+      "bytes": 40001
+    },
+    "monthly_assets.csv": {
+      "source_url": "https://capital-gain.ru/app/app.wasm",
+      "fetched_at": "2026-12-30T08:09:14+00:00",
+      "sha256": "4c2cb43caa4b45d473aa061ef0514f360da8a75ff5a1aa07af4f4d8220818747",
+      "bytes": 18705
+    },
+    "tickers/MREFTR.json": {
+      "source_url": "https://capital-gain.ru/data/MREFTR.json",
+      "fetched_at": "2026-12-30T08:09:15+00:00",
+      "sha256": "c76ea5056c49a3b9140d9311ea5945aba82b06968dc91ec190f0d9f8c9bd1079",
+      "bytes": 55441
+    },
+    "tickers/MCFTRR.json": {
+      "source_url": "https://capital-gain.ru/data/MCFTRR.json",
+      "fetched_at": "2026-12-29T13:54:58+00:00",
+      "sha256": "ddc6c9d72297fe3ddc0c7a1c5d40d6b60de470a848c468a949a56a06e65c34fa",
+      "bytes": 360703
+    },
+    "tickers/IMOEX.json": {
+      "source_url": "https://capital-gain.ru/data/IMOEX.json",
+      "fetched_at": "2026-12-29T13:56:44+00:00",
+      "sha256": "5ba0069ae02c09f89098a7d04198b8fc504c05de2361af5d4e237fe6f5b19d88",
+      "bytes": 416500
+    }
+  },
+  "wasm_sha256": "0a35eb9916f25c46391bac8c16eae791442db701a97bbea127daec1ade0e4180"
+}

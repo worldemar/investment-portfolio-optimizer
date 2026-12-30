@@ -1,0 +1,29 @@
+# Coverage configuration (see test/README.md "Honest coverage").
+#
+# Subprocess participation: child processes started while COVERAGE_PROCESS_START
+# points at this file measure themselves too (coverage.py installs a .pth hook
+# into its own environment; pytest and the optimizer subprocesses pick it up),
+# then `coverage combine` merges the per-process data files.
+#
+# No [run] source on purpose: coverage then tracks all first-party code
+# automatically. (Listing `optimizer.py` as a source FILE next to running from
+# the repo root trips numpy's C-extension "load once per process" guard when
+# coverage starts at interpreter startup; directory entries were fine.)
+[run]
+parallel = true
+# Do not trace interpreter probes that uv/github-actions run while
+# COVERAGE_PROCESS_START happens to be set (e.g.
+# /home/runner/work/_temp/setup-uv-cache/.tmpXXXX/python/__init__.py):
+# those temp files are deleted before `coverage combine`, and the report step
+# then fails with "No source for code".
+omit =
+    */setup-uv-cache/*
+    */.tmp*/*
+
+[report]
+omit =
+    *_test.py
+    */__main__.py
+    */sitecustomize.py
+    */setup-uv-cache/*
+    */.tmp*/*

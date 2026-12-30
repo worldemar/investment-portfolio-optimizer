@@ -8,12 +8,46 @@ This simple script will simulate rebalancing portfolios with given set of assets
 
 ### How to use
 
-- Install requirements via `python3 -m pip install -r requirements.txt`
+- Install [uv](https://docs.astral.sh/uv/) and run `./install-venv.sh` — it creates `.venv`
+  with runtime and dev tools from [pyproject.toml](pyproject.toml). All commands below
+  assume uv (`uv run ...` works identically to the provided `*.sh` scripts).
 
-- Save market data into [config_returns.csv](config_returns.csv) file. Each row is one rebalancing period, each column is revenue from corresponding asset. Look at example file for details.
-- Open [config_colors.json](config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
-- Open [config_portfolios.json](config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
-- Run `optimizer.py` with parameters:
+- Get market data into [configs/config_returns.csv](configs/config_returns.csv): each row
+  is one rebalancing period (a year or a month), each column is revenue from a
+  corresponding asset. Two ways, pick one:
+
+  **Bring your own data.** Copy
+  [configs/config_returns.csv.example](configs/config_returns.csv.example) over and fill
+  it in from any source you trust. The optimizer does not care where the numbers came
+  from; keep line endings LF. This is the shortest path to your first graph.
+
+  **Import from [capital-gain.ru](https://capital-gain.ru)** using the bundled importer.
+  The imported asset set is *configured, not hardcoded*: the columns and their source
+  series live in [capital_gain/config_sources.json](capital_gain/config_sources.json)
+  (and [capital_gain/config_sources_monthly.json](capital_gain/config_sources_monthly.json)
+  for the monthly grid). The available `"column"` values are the header of
+  [capital_gain/cache/annual_assets.csv](capital_gain/cache/annual_assets.csv) - site
+  series like `mcftr_rub_growth`; [capital_gain/names.json](capital_gain/names.json)
+  gives a human-readable name for each. The files checked into this repo reflect the
+  owner's picks (mostly Russian assets, inflation-adjusted), so **edit them first** -
+  keep the columns you actually invest in and the projection shortens to the history
+  they share. Then run one of:
+
+  ```
+  ./update-market-data.sh          # annual rebalancing grid
+  ./update-market-data.sh month    # monthly grid (rebalancing "by salary")
+  ```
+
+  The script syncs the site's data, shows a review gate comparing the new projection
+  against your current file, and only rewrites it after you confirm. It refuses to
+  overwrite a file whose grid does not match the mode. The underlying primitives are
+  `uv run python -m capital_gain sync|emit|check` - see
+  [Updating market data from capital-gain.ru](#updating-market-data-from-capital-gainru)
+  for details (asset list, tickers, nominal vs real returns).
+
+- Open [configs/config_colors.json](configs/config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
+- Open [configs/config_portfolios.json](configs/config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
+- Run `./run-optimizer.sh` (i.e. `uv run python -m modules.optimizer`) with parameters:
   - `--precision=10` - Precision is specified in percent. Asset allocation will be stepped according to this value, i.e. each asset will be allocated by multiple of 10%.
   - `--hull=1` - Use ConvexHull algorithm to select only edge-case portfolios. This considerably speeds up plotting.
     In most cases edge portfolios are most interesting anyway. `1` is the fastest, but does not plot too deep into portfolio cloud.
@@ -21,19 +55,79 @@ This simple script will simulate rebalancing portfolios with given set of assets
     Values higher than `3` are not very useful.
   - `--edge=2` - Use number of assets to select edge-case portfolios. `1` will plot only pure portfolios, i.e. havnig only 1 asset. `2` will plot portfolios having up to 2 assets and so on.
     Values higher than `3` are not very useful.
-  - `--years=...` - specify year selection algorithm:
+  - `--ranges=...` (legacy alias `--years`) - specify period range selection
+    algorithm: `first-to-last`, `first-to-all`, `all-to-last`, `all-to-all` or
+    `window-N` with any N >= 2 (a period is one CSV row - a year or a month;
+    a window not shorter than the whole history uses the full range)
     - `first-to-last` - simulate single investment from first to last year in data
     - `first-to-all` - average of investments from starting year to all later years
-    - `window-3` - average of all possible 3-year-long investment ranges
-    - `window-5` - average of all possible 5-year-long investment ranges
-    - `window-10` - average of all possible 10-year-long investment ranges
-    - `window-20` - average of all possible 20-year-long investment ranges
+    - `window-N` - average of all possible investment ranges of N periods
+      (e.g. `window-3`: 3-year ranges for yearly data, 3-month ranges for monthly data)
     - `all-to-last` - average of investments from all years to last year
     - `all-to-all` - average of all possible investment ranges regardless of length
   - `--min` - Plot theoretical portfolio that allocates only one asset with worst GAGR every year
   - `--max` - Plot theoretical portfolio that allocates only one asset with best GAGR every year
 
 Check PNG and SVG graphs in `result` folder for all portfolios performances.
+
+### Development
+
+Everything runs through uv; the GitHub workflows execute the very same scripts:
+
+- `./run-pytest.sh` - unit tests + consistency battery (see [test](test/README.md))
+- `./run-coverage.sh` - coverage including the optimizer subprocesses, writes `coverage.xml`
+- `./run-lint.sh` - prospector with [ci/prospector.yml](ci/prospector.yml)
+
+### Updating market data from capital-gain.ru
+
+[capital_gain](capital_gain) package imports market data from
+[capital-gain.ru](https://capital-gain.ru) instead of filling `configs/config_returns.csv` by hand:
+
+- `python -m capital_gain sync` downloads the site's backtest calculation binary
+  (`/app/app.wasm`) which has the full annual asset catalog embedded (50+ series since 1871,
+  including secondary housing prices and bank deposits that have no standalone JSON endpoint),
+  and stores extracted tables into `capital_gain/cache/` with a sha256 manifest.
+- `python -m capital_gain emit` renders `config_returns.csv`-style text from the cache offline,
+  deterministically. Default projection is inflation-adjusted (real) annual returns;
+  add `--nominal` for full returns. Columns and source series are defined
+  in [capital_gain/config_sources.json](capital_gain/config_sources.json).
+- `python -m capital_gain check` compares the generated projection with `configs/config_returns.csv`
+  and fails if any cell moved more than `--tolerance` percentage points (default 1.5).
+  Use it as a review gate before overwriting your data file. Exit codes: `0` within
+  tolerance, `1` differences to review, `2` nothing to compare (missing file, unreadable
+  data or a different period grid) - `update-market-data.sh` treats `2` as a hard stop.
+
+To keep an annual and a monthly file side by side, emit to a separate path
+(`emit --aggregate=month --output configs/config_returns_monthly.csv`) and point the
+optimizer at it with `--config-returns`.
+
+All three steps at once: `./update-market-data.sh` - annual grid by default,
+`./update-market-data.sh month` for the monthly one (sync, check, confirm, emit,
+check; `--yes` for unattended use). The mode must match the grid the data file
+currently holds - the script refuses to overwrite a monthly file with an annual
+projection or vice versa. The primitives are the same:
+`uv run python -m capital_gain ...`.
+
+`capital_gain/names.json` holds short asset names and source descriptions extracted from
+the site, to label graph legends like `REALTY - Жильё в РФ`; regenerate with
+`python capital_gain/update_names.py <downloaded-bundle.js>`.
+
+Columns can also come from daily price JSONs: list the ticker in `live_tickers`
+(downloaded into `cache/tickers/` by `sync`) and add `"ticker": "MREFTR"` to a column.
+Such columns are annualized as last-close-of-year over last-close-of-previous-year,
+so their history length equals the ticker's (e.g. [config_sources_mreftr.json](capital_gain/config_sources_mreftr.json)
+adds Moscow Exchange real estate funds index TR - rental income included - but its
+full years are only 2024..2025, which shortens the whole projection).
+
+`emit --aggregate month` projects monthly periods (rows `2003-01`, header `Период`) for
+monthly-rebalancing runs. Each column picks its monthly source: `month_column` takes true
+monthly growth factors from the embedded monthly table (mcftr, money_rub, gold, ... since
+2003), `ticker` takes month-over-month closes from the daily JSON, otherwise the annual
+return is spread evenly across 12 months (`(1+annual)^(1/12)-1`, an approximation marked
+by its source config, e.g. [config_sources_monthly.json](capital_gain/config_sources_monthly.json)).
+Real mode deflates every month by the embedded monthly CPI. The grid spans only months
+where all columns have data, so it ends at the last complete year - the same full-period
+rule as the annual projection.
 
 ### What does it actually do?
 

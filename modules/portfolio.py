@@ -100,6 +100,19 @@ class Portfolio:
             *portfolio.weights = struct.unpack(f'8f{len(assets)}i', serialized_data)
         return portfolio
 
+    # stat assignment order in deserialize_iter/deserialize == serialize column order
+    _SERIALIZED_STAT_ORDER = (STAT_GAIN, STAT_POP_PERCENT, STAT_DIP_PERCENT, STAT_CAGR_PERCENT,
+                              STAT_VARIANCE, STAT_STDDEV, STAT_SHARPE, STAT_ULCER_PERCENT)
+
+    @staticmethod
+    def from_row(stats_8_values: list[float], weights: list[int], assets: list[str]):
+        '''Rebuild a portfolio the same way deserialize_iter does from packed float32 rows.'''
+        portfolio = Portfolio(assets=assets, weights=[])
+        for stat_name, value in zip(Portfolio._SERIALIZED_STAT_ORDER, stats_8_values):
+            portfolio.stat[stat_name] = value
+        portfolio.weights = weights
+        return portfolio
+
     def serialize(self):
         return struct.pack(
             f'8f{len(self.assets)}i',

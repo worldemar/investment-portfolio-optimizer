@@ -1,0 +1,10 @@
+# LF is the only accepted line ending in this repository, everywhere:
+# git normalizes text files to LF in the index on every platform
+* text=auto eol=lf
+# (kept explicit for clarity; the rules above already cover them)
+capital_gain/cache/** text eol=lf
+capital_gain/*.json text eol=lf
+configs/** text eol=lf
+test/** text eol=lf
+# shell entry points must stay LF: CRLF breaks bash on linux/macos runners
+*.sh text eol=lf

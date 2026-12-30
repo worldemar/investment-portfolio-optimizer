@@ -1,2 +1,0 @@
-matplotlib==3.10.8
-pyhull==2015.2.1

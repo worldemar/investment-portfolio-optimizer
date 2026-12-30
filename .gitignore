@@ -162,12 +162,20 @@ cython_debug/
 # backtest result images
 result/*
 
-# configs
+# configs: root-level working copies are never committed; curated configs
+# under configs/ and frozen fixtures under test/ are committed data
 config_*.json
-# YoY returns data
 config_returns.csv
+!configs/**
+!test/**/config_*.json
+!test/**/config_returns.csv
+# capital_gain source configs are the importer's schema - part of the code
+!capital_gain/config_*.json
 
-# configs
-moex/*.json
-# import result
-moex/*.csv
+# coverage measurement artifacts
+.coverage
+.coverage.*
+coverage-*.xml
+
+# consistency-test scratch dirs
+test/.work.*

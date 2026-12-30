@@ -1,0 +1,19 @@
+{
+    "base_url": "https://capital-gain.ru",
+    "wasm_path": "/app/app.wasm",
+    "live_tickers": ["MREFTR"],
+    "period_header": "Период",
+    "start_year": 2003,
+    "end_year": null,
+    "columns": [
+        { "name": "Акции РФ", "column": "mcftr_rub_growth", "month_column": "mcftr" },
+        { "name": "Корп. облигации РФ", "column": "rucbitr_rub_growth" },
+        { "name": "ОПИФ российских облигаций", "column": "opifim_rub_growth" },
+        { "name": "Денежный рынок ₽", "column": "money_rub_growth", "month_column": "money_rub" },
+        { "name": "Депозиты в рублях (до года)", "column": "deposit_rub_growth" },
+        { "name": "Жильё в РФ", "column": "realty_rub_growth" },
+        { "name": "Золото", "column": "gold_usd_growth", "usd_to_rub": true,
+          "month_column": "gold_lbma_am_rub" },
+        { "name": "Серебро", "column": "silver_usd_growth", "usd_to_rub": true }
+    ]
+}

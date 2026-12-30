@@ -16,12 +16,14 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import json
 import logging
 from os import makedirs
 from os.path import exists
 from os.path import join as os_path_join
 from io import StringIO
 import importlib
+import numpy
 from modules.portfolio import Portfolio
 
 
@@ -38,6 +40,59 @@ def report_errors_in_portfolios(
                 'Static portfolio %s\nhas invalid allocation: %s',
                 portfolio, error)
     return num_errors
+
+
+def render_worker_init():
+    '''ProcessPoolExecutor initializer: children do not inherit parent logging
+    config under the spawn start method (Windows default), so re-add the
+    handler and keep matplotlib out of the parent interpreter'''
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s :: %(levelname)s :: %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S')
+
+
+def render_circles_job(job: dict):
+    '''picklable one-graph task for the parallel render pool'''
+    draw_circles_with_tooltips(**job)
+
+
+# pylint: disable=too-many-arguments
+# pylint: disable=too-many-positional-arguments
+def save_circles_txt(
+        circles: list[dict[str, dict]],
+        xlabel: str = None,
+        ylabel: str = None,
+        title: str = None,
+        directory: str = '.',
+        filename: str = 'plot'):
+    """Dump the exact circle payloads that would be drawn, one JSON array per
+    line. Lines are written in sorted order, not draw order: the draw order of
+    coincident/hull circles follows platform-specific triangulation (Qhull) and
+    must not make the reference files platform-dependent, while the dump's purpose
+    is set equality between runs/pipelines, so sorting at write time makes a
+    plain diff sufficient on every platform (no sort-on-compare needed).
+    Fully deterministic (no timestamps, no paths)."""
+    makedirs(directory, exist_ok=True)
+
+    def q(value):
+        '''canonical float repr on the float32 grid: simulated portfolios reach
+        the plot through float32 (de)serialization already; static portfolios
+        carry raw float64 whose last-bit noise differs between platforms
+        (libm/FMA), which must not make the reference files platform-dependent'''
+        return repr(float(numpy.float32(value)))
+    path = os_path_join(directory, filename + '.txt')
+    lines = sorted(json.dumps(
+        [q(circle['x']), q(circle['y']), circle['size'],
+         circle['linewidth'], circle['marker'],
+         [repr(c) for c in circle['color']], circle['text']],
+        ensure_ascii=False)
+        for circle in circles)
+    with open(path, 'w', encoding='utf-8', newline='\n') as txt_file:
+        txt_file.write(f'# title={title!r} xlabel={xlabel!r} ylabel={ylabel!r}\n')
+        for line in lines:
+            txt_file.write(line + '\n')
+    logging.info('ready: %s', path)
 
 
 # pylint: disable=too-many-arguments
@@ -178,3 +233,4 @@ def draw_circles_with_tooltips(
     tree.insert(0, element_tree.XML(script))
     element_tree.ElementTree(tree).write(os_path_join(directory, filename + '.svg'))
     logging.info('ready: %s', os_path_join(directory, filename + ".svg"))
+    plt.close('all')
