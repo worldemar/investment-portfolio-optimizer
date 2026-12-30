@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Brute-force investment portfolio rebalancing simulator with convex-hull edge filtering"
 requires-python = ">=3.12"
 dependencies = [
-    "matplotlib==3.10.8",
+    "matplotlib==3.11.2",
     "numpy==2.5.5",
     "scipy==1.18.1",
 ]
