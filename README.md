@@ -63,6 +63,13 @@ Everything runs through uv; the GitHub workflows execute the very same scripts:
   and fails if any cell moved more than `--tolerance` percentage points (default 1.5).
   Use it as a review gate before overwriting your data file.
 
+All three steps at once: `./update-market-data.sh` - annual grid by default,
+`./update-market-data.sh month` for the monthly one (sync, check, confirm, emit,
+check; `--yes` for unattended use). The mode must match the grid the data file
+currently holds - the script refuses to overwrite a monthly file with an annual
+projection or vice versa. The primitives are the same:
+`uv run python -m capital_gain ...`.
+
 `capital_gain/names.json` holds short asset names and source descriptions extracted from
 the site, to label graph legends like `REALTY - Жильё в РФ`; regenerate with
 `python capital_gain/update_names.py <downloaded-bundle.js>`.

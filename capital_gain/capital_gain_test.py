@@ -173,6 +173,18 @@ class TestCli:
         assert main(args + ['--tolerance', '1.0']) == 0
         assert main(args + ['--tolerance', '0.05']) == 1
 
+    def test_check_grid_mismatch_exit_code(self, tmp_path):
+        paths = make_fixture_cache(tmp_path)
+        reference = tmp_path / 'ref.csv'
+        reference.write_text('Период,A\r\n2020-01,0.50%\r\n2020-02,0.40%\r\n',
+                             encoding='utf-8', newline='')
+        args = ['--config', str(paths['config']), '--cache', str(paths['cache']),
+                'check', '--reference', str(reference)]
+        # annual projection vs monthly reference: not comparable at all
+        assert main(args) == 2
+        # same with the reference missing entirely
+        assert main(args + ['--reference', str(tmp_path / 'nope.csv')]) == 2
+
     def test_emit_to_file_is_deterministic(self, tmp_path):
         paths = make_fixture_cache(tmp_path)
         out = tmp_path / 'out.csv'

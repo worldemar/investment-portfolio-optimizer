@@ -2,21 +2,21 @@
   "entries": {
     "annual_assets.csv": {
       "source_url": "https://capital-gain.ru/app/app.wasm",
-      "fetched_at": "2026-12-29T13:56:43+00:00",
+      "fetched_at": "2026-12-30T08:09:14+00:00",
       "sha256": "d174776d01fb75f6526137d9504bbf3e45ce8a79f1366fddef27dc16e57b63e2",
       "bytes": 40001
     },
     "monthly_assets.csv": {
       "source_url": "https://capital-gain.ru/app/app.wasm",
-      "fetched_at": "2026-12-29T13:56:43+00:00",
+      "fetched_at": "2026-12-30T08:09:14+00:00",
       "sha256": "4c2cb43caa4b45d473aa061ef0514f360da8a75ff5a1aa07af4f4d8220818747",
       "bytes": 18705
     },
     "tickers/MREFTR.json": {
       "source_url": "https://capital-gain.ru/data/MREFTR.json",
-      "fetched_at": "2026-12-29T13:54:28+00:00",
-      "sha256": "1414b92e413a1a248c83a1447872b7e6e60f111c8e0f5ce882fb1b0d984aea40",
-      "bytes": 55364
+      "fetched_at": "2026-12-30T08:09:15+00:00",
+      "sha256": "c76ea5056c49a3b9140d9311ea5945aba82b06968dc91ec190f0d9f8c9bd1079",
+      "bytes": 55441
     },
     "tickers/MCFTRR.json": {
       "source_url": "https://capital-gain.ru/data/MCFTRR.json",

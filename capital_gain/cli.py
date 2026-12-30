@@ -22,10 +22,14 @@ Examples:
     python -m capital_gain sync                 # refresh raw data cache (needs network)
     python -m capital_gain emit --output out.csv
     python -m capital_gain check --tolerance 1.2   # compare emit with config_returns.csv
+
+`check` exit codes: 0 = within tolerance, 1 = mismatches found (review them),
+2 = the CSVs cannot be compared at all (missing file, grid format mismatch).
 """
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -75,6 +79,18 @@ def cmd_emit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _grid_format_mismatch(periods, aggregate):
+    """Human hint when the reference CSV uses the other period grid, or None."""
+    sample = next(iter(sorted(periods)), '')
+    if aggregate == 'year' and re.fullmatch(r'\d{4}-\d{2}', sample):
+        return (f'reference is a MONTHLY grid (rows like {sample!r}); '
+                'rerun with --aggregate month')
+    if aggregate == 'month' and re.fullmatch(r'\d{4}', sample):
+        return (f'reference is an ANNUAL grid (rows like {sample!r}); '
+                'rerun without --aggregate month')
+    return None
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     """`check` subcommand: diff the generated projection against a reference CSV."""
     text, _ = _emit_text(args)
@@ -82,7 +98,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     reference = emit.parse_percent_csv(args.reference.read_text(encoding='utf-8'))
     common = sorted(set(generated) & set(reference))
     if not common:
-        raise ValueError('generated and reference CSVs have no common years')
+        print('check ERROR: generated and reference CSVs have no common periods',
+              file=sys.stderr)
+        hint = _grid_format_mismatch(reference, args.aggregate)
+        if hint:
+            print(f'check ERROR: {hint}', file=sys.stderr)
+        return 2
     problems, worst = [], 0.0
     for year in common:
         for column, want in reference[year].items():
@@ -149,7 +170,13 @@ def main(argv: list[str] | None = None) -> int:
     _force_utf8_output()
     args = build_parser().parse_args(argv)
     handlers = {'sync': cmd_sync, 'emit': cmd_emit, 'check': cmd_check}
-    return handlers[args.command](args)
+    try:
+        return handlers[args.command](args)
+    except (OSError, ValueError) as exc:
+        # CLI-facing failures (missing cache/reference, bad data): one clean
+        # message and a distinct exit code instead of a traceback
+        print(f'{args.command} ERROR: {exc}', file=sys.stderr)
+        return 2
 
 
 if __name__ == '__main__':
