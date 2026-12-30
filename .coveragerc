@@ -11,9 +11,19 @@
 # coverage starts at interpreter startup; directory entries were fine.)
 [run]
 parallel = true
+# Do not trace interpreter probes that uv/github-actions run while
+# COVERAGE_PROCESS_START happens to be set (e.g.
+# /home/runner/work/_temp/setup-uv-cache/.tmpXXXX/python/__init__.py):
+# those temp files are deleted before `coverage combine`, and the report step
+# then fails with "No source for code".
+omit =
+    */setup-uv-cache/*
+    */.tmp*/*
 
 [report]
 omit =
     *_test.py
     */__main__.py
     */sitecustomize.py
+    */setup-uv-cache/*
+    */.tmp*/*
