@@ -1,3 +1,5 @@
 # importer caches and generated configs are canonical LF regardless of platform
 capital_gain/cache/** text eol=lf
 capital_gain/*.json text eol=lf
+# shell entry points must stay LF: CRLF breaks bash on linux/macos runners
+*.sh text eol=lf

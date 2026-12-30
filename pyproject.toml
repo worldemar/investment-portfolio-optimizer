@@ -1,0 +1,22 @@
+[project]
+name = "investment-portfolio-optimizer"
+version = "0.0.0"
+description = "Brute-force investment portfolio rebalancing simulator with convex-hull edge filtering"
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib==3.10.8",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.0.2",
+    "coverage==7.18.1",
+    "prospector==1.17.3",
+]
+
+[tool.uv]
+# the repo is an application, not a package: uv sync installs the
+# dependencies into .venv without trying to build/install the project itself
+package = false

@@ -48,12 +48,9 @@ new parallelization) verifiable by a fast text diff.
 The consistency cases run the optimizer in subprocesses; plain `pytest --cov`
 does not see them. coverage.py ships a .pth hook that activates measurement in
 any process started with `COVERAGE_PROCESS_START` pointing at `.coveragerc`,
-and this repo's config sets `parallel = true` so the data files merge:
-
-    COVERAGE_PROCESS_START=.coveragerc uv run --with coverage pytest \
-        modules/ capital_gain/ test/consistency_test.py
-    uv run --with coverage coverage combine
-    uv run --with coverage coverage report    # or: coverage html / coverage xml
+and this repo's config sets `parallel = true` so the data files merge.
+`./run-coverage.sh` from the repo root does the whole dance (env var, pytest,
+`coverage combine`, `coverage report`, `coverage xml`).
 
 Do NOT wrap the pytest call in `coverage run` — the .pth hook already starts
 measurement in the parent process, and `coverage run` on top of it double-starts

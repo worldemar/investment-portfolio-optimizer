@@ -8,12 +8,14 @@ This simple script will simulate rebalancing portfolios with given set of assets
 
 ### How to use
 
-- Install requirements via `python3 -m pip install -r requirements.txt`
+- Install [uv](https://docs.astral.sh/uv/) and run `./install-venv.sh` — it creates `.venv`
+  with runtime and dev tools from [pyproject.toml](pyproject.toml). All commands below
+  assume uv (`uv run ...` works identically to the provided `*.sh` scripts).
 
 - Save market data into [configs/config_returns.csv](configs/config_returns.csv) file. Each row is one rebalancing period, each column is revenue from corresponding asset. Look at example file for details.
 - Open [configs/config_colors.json](configs/config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
 - Open [configs/config_portfolios.json](configs/config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
-- Run `python -m modules.optimizer` with parameters:
+- Run `./run-optimizer.sh` (i.e. `uv run python -m modules.optimizer`) with parameters:
   - `--precision=10` - Precision is specified in percent. Asset allocation will be stepped according to this value, i.e. each asset will be allocated by multiple of 10%.
   - `--hull=1` - Use ConvexHull algorithm to select only edge-case portfolios. This considerably speeds up plotting.
     In most cases edge portfolios are most interesting anyway. `1` is the fastest, but does not plot too deep into portfolio cloud.
@@ -35,6 +37,14 @@ This simple script will simulate rebalancing portfolios with given set of assets
   - `--max` - Plot theoretical portfolio that allocates only one asset with best GAGR every year
 
 Check PNG and SVG graphs in `result` folder for all portfolios performances.
+
+### Development
+
+Everything runs through uv; the GitHub workflows execute the very same scripts:
+
+- `./run-pytest.sh` - unit tests + consistency battery (see [test](test/README.md))
+- `./run-coverage.sh` - coverage including the optimizer subprocesses, writes `coverage.xml`
+- `./run-lint.sh` - prospector with [ci/prospector.yml](ci/prospector.yml)
 
 ### Updating market data from capital-gain.ru
 
