@@ -1,0 +1,386 @@
+{
+  "BROMERF": {
+    "currency": "USD",
+    "provider": "NY Mercantile",
+    "name": "Нефть Brent (фьючерс)",
+    "level": "NOT_APPLICABLE"
+  },
+  "BTCUSD": {
+    "currency": "USD",
+    "provider": "CoinMarketCap",
+    "name": "Bitcoin",
+    "level": "NOT_APPLICABLE"
+  },
+  "CNYRUB": {
+    "currency": "RUB",
+    "provider": "Мосбиржа",
+    "name": "Курс китайского юаня ¥ к рублю",
+    "level": "NOT_APPLICABLE"
+  },
+  "ETHUSD": {
+    "currency": "USD",
+    "provider": "CoinMarketCap",
+    "name": "Ethereum",
+    "level": "NOT_APPLICABLE"
+  },
+  "GLDCOMF": {
+    "currency": "USD",
+    "provider": "COMEX",
+    "name": "Золото (фьючерс)",
+    "level": "NOT_APPLICABLE"
+  },
+  "GLDRUB": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Золото (GLDRUB_TOM)",
+    "level": "NOT_APPLICABLE"
+  },
+  "IMOEX": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи (ценовой)",
+    "level": "PRICE"
+  },
+  "IRDIVTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс ДОХОДЪ дивидендных акций РФ (ПД)",
+    "level": "GROSS"
+  },
+  "IRGROTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс ДОХОДЪ акций роста РФ (ПД)",
+    "level": "GROSS"
+  },
+  "MCF2TR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи 2 (ПД",
+    "level": "GROSS"
+  },
+  "MCF2TRN": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи 2 (ПД",
+    "level": "NET"
+  },
+  "MCF2TRR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи 2 (ПД",
+    "level": "NET"
+  },
+  "MCFTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи (ПД",
+    "level": "GROSS"
+  },
+  "MCFTRN": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи (ПД",
+    "level": "NET"
+  },
+  "MCFTRR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи (ПД",
+    "level": "NET"
+  },
+  "MCXSM": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи средней и малой капитализации (ценовой)",
+    "level": "PRICE"
+  },
+  "MEBCTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи голубых фишек (ПД",
+    "level": "GROSS"
+  },
+  "MESMTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи средней и малой капитализации (ПД",
+    "level": "GROSS"
+  },
+  "MESMTRR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи средней и малой капитализации (ПД",
+    "level": "NET"
+  },
+  "MIPOTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи IPO (ПД",
+    "level": "GROSS"
+  },
+  "MRBCTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи 15 (ПД",
+    "level": "GROSS"
+  },
+  "MREF": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи фондов недвижимости (ценовой)",
+    "level": "PRICE"
+  },
+  "MREFTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи фондов недвижимости (ПД)",
+    "level": "GROSS"
+  },
+  "MRSVT": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи - РСПП Вектор устойчивого развития (ПД",
+    "level": "GROSS"
+  },
+  "MXSHARTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи Исламских инвестиций (ПД",
+    "level": "GROSS"
+  },
+  "RGBI": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (ценовой)",
+    "level": "PRICE"
+  },
+  "RGBITR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RTSTRN": {
+    "currency": "USD",
+    "provider": "МосБиржа",
+    "name": "Индекс РТС (ПД",
+    "level": "NET"
+  },
+  "RUABICP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Композитный индекс облигаций (ценовой)",
+    "level": "PRICE"
+  },
+  "RUABITR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Композитный индекс облигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RUCBCPNS": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций (ценовой)",
+    "level": "PRICE"
+  },
+  "RUCBICP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций (ценовой)",
+    "level": "PRICE"
+  },
+  "RUCBICP1Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций ≤1 года (ценовой)",
+    "level": "PRICE"
+  },
+  "RUCBITR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RUCBITR1Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций ≤1 года (ПД)",
+    "level": "GROSS"
+  },
+  "RUCBITRBB": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций >1 года",
+    "level": "GROSS"
+  },
+  "RUCBITRBBB3Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций 1-3 года",
+    "level": "GROSS"
+  },
+  "RUCBTR2A3A3Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций 1-3 года",
+    "level": "GROSS"
+  },
+  "RUCBTR3Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций 1-3 года (ПД)",
+    "level": "GROSS"
+  },
+  "RUCBTR3YNS": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций 1-3 года (ПД)",
+    "level": "GROSS"
+  },
+  "RUCBTRNS": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных облигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RUCEU": {
+    "currency": "USD",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи корпоративных российских еврооблигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RUCNYTR": {
+    "currency": "CNY",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи облигаций",
+    "level": "GROSS"
+  },
+  "RUEU10": {
+    "currency": "USD",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи российских облигаций",
+    "level": "GROSS"
+  },
+  "RUEUESG": {
+    "currency": "USD",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи российских корпоративных еврооблигаций РСХБ – РСПП – Вектор устойчивого развития (ПД)",
+    "level": "GROSS"
+  },
+  "RUEYBCSTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи облигаций повышенной доходности (ПД)",
+    "level": "GROSS"
+  },
+  "RUFLBICP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи облигаций с переменным купоном (ценовой)",
+    "level": "PRICE"
+  },
+  "RUFLBITR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи облигаций с переменным купоном (ПД)",
+    "level": "GROSS"
+  },
+  "RUFLGBICP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи ОФЗ-ПК (ценовой)",
+    "level": "PRICE"
+  },
+  "RUFLGBITR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи ОФЗ-ПК (ПД)",
+    "level": "GROSS"
+  },
+  "RUGBICP1Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (≤1 года",
+    "level": "PRICE"
+  },
+  "RUGBICP3Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (1-3 года",
+    "level": "PRICE"
+  },
+  "RUGBINFCP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи ОФЗ-ИН (ценовой)",
+    "level": "PRICE"
+  },
+  "RUGBINFTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи ОФЗ-ИН (ПД)",
+    "level": "GROSS"
+  },
+  "RUGBITR1Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (≤1 года",
+    "level": "GROSS"
+  },
+  "RUGBITR3Y": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи государственных облигаций (1-3 года",
+    "level": "GROSS"
+  },
+  "RUGOLD": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи аффинированного золота",
+    "level": "NOT_APPLICABLE"
+  },
+  "RURPLRUBCP": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи замещающих облигаций (ценовой)",
+    "level": "PRICE"
+  },
+  "RURPLRUBTR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи замещающих облигаций (ПД)",
+    "level": "GROSS"
+  },
+  "RUSFAR": {
+    "currency": "RUB",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи справедливой стоимости денег",
+    "level": "NOT_APPLICABLE"
+  },
+  "RUSFARCNY": {
+    "currency": "CNY",
+    "provider": "МосБиржа",
+    "name": "Индекс МосБиржи справедливой стоимости денег в юанях",
+    "level": "NOT_APPLICABLE"
+  },
+  "SP500": {
+    "currency": "USD",
+    "provider": "S&P",
+    "name": "Индекс S&P 500 акций крупной капитализации США (ценовой)",
+    "level": "PRICE"
+  },
+  "SP500TR": {
+    "currency": "USD",
+    "provider": "S&P",
+    "name": "Индекс S&P 500 акций крупной капитализации США (ПД)",
+    "level": "GROSS"
+  },
+  "USDRUB": {
+    "currency": "RUB",
+    "provider": "Мосбиржа/ЦБ",
+    "name": "Курс доллара США $ к рублю",
+    "level": "NOT_APPLICABLE"
+  }
+}

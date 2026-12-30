@@ -17,3 +17,222 @@
         { "name": "Серебро", "column": "silver_usd_growth", "usd_to_rub": true }
     ]
 }
+
+#
+
+#
+# --- candidate assets (offline catalog: `python -m capital_gain catalog`) ---
+# uncomment an entry into the "columns" array above; the range shows available history.
+# entries below "# live tickers" need "sync" and the ticker in "live_tickers".
+#
+# acwi_imi_rub  Акции всего мира (all cap) [MSCI ACWI IMI Net, MSCI ACWI Gross (до 1995)]  (2003-01..2026-02)
+# { "name": "Акции всего мира (all cap) [MSCI ACWI IMI Net, MSCI ACWI Gross (до 1995)]", "column": "acwi_imi_rub" },
+# cpi  Инфляция  (2003-01..2026-02)
+# { "name": "Инфляция", "column": "cpi" },
+# gold_lbma_am_rub  Золото [LBMA AM fixing, National Mining Association (до 1968)]  (2003-01..2026-02)
+# { "name": "Золото [LBMA AM fixing, National Mining Association (до 1968)]", "column": "gold_lbma_am_rub" },
+# mcftr  Акции РФ [Индекс МосБиржи полной доходности (MCFTR), IMOEX (до 2005)]  (2003-01..2026-02)
+# { "name": "Акции РФ [Индекс МосБиржи полной доходности (MCFTR), IMOEX (до 2005)]", "column": "mcftr" },
+# money_rub  Денежный рынок ₽ [RUSFAR, RUONIA (до 2018), MIACR (1 день, до 2010)]  (2003-01..2026-02)
+# { "name": "Денежный рынок ₽ [RUSFAR, RUONIA (до 2018), MIACR (1 день, до 2010)]", "column": "money_rub" },
+# rgbitr  Гос. облигации РФ [Индекс МосБиржи RGBITR]  (2003-01..2026-02)
+# { "name": "Гос. облигации РФ [Индекс МосБиржи RGBITR]", "column": "rgbitr" },
+# rucbtrns  Корп. облигации РФ [Индекс МосБиржи RUCBITR]  (2003-01..2026-02)
+# { "name": "Корп. облигации РФ [Индекс МосБиржи RUCBITR]", "column": "rucbtrns" },
+# usdrub  Курс рубля (ЦБ РФ)  (2003-01..2026-02)
+# { "name": "Курс рубля (ЦБ РФ)", "column": "usdrub" },
+# BROMERF  USD  Нефть Brent (фьючерс) [NY Mercantile, NOT_APPLICABLE]
+# also add "BROMERF" to "live_tickers" and run sync
+# { "name": "Нефть Brent (фьючерс)", "column": "json:BROMERF", "ticker": "BROMERF" },
+# BTCUSD  USD  Bitcoin [CoinMarketCap, NOT_APPLICABLE]
+# also add "BTCUSD" to "live_tickers" and run sync
+# { "name": "Bitcoin", "column": "json:BTCUSD", "ticker": "BTCUSD" },
+# CNYRUB  RUB  Курс китайского юаня ¥ к рублю [Мосбиржа, NOT_APPLICABLE]
+# also add "CNYRUB" to "live_tickers" and run sync
+# { "name": "Курс китайского юаня ¥ к рублю", "column": "json:CNYRUB", "ticker": "CNYRUB" },
+# ETHUSD  USD  Ethereum [CoinMarketCap, NOT_APPLICABLE]
+# also add "ETHUSD" to "live_tickers" and run sync
+# { "name": "Ethereum", "column": "json:ETHUSD", "ticker": "ETHUSD" },
+# GLDCOMF  USD  Золото (фьючерс) [COMEX, NOT_APPLICABLE]
+# also add "GLDCOMF" to "live_tickers" and run sync
+# { "name": "Золото (фьючерс)", "column": "json:GLDCOMF", "ticker": "GLDCOMF" },
+# GLDRUB  RUB  Золото (GLDRUB_TOM) [МосБиржа, NOT_APPLICABLE]
+# also add "GLDRUB" to "live_tickers" and run sync
+# { "name": "Золото (GLDRUB_TOM)", "column": "json:GLDRUB", "ticker": "GLDRUB" },
+# IMOEX  RUB  Индекс МосБиржи (ценовой) [МосБиржа, PRICE]
+# also add "IMOEX" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи (ценовой)", "column": "json:IMOEX", "ticker": "IMOEX" },
+# IRDIVTR  RUB  Индекс ДОХОДЪ дивидендных акций РФ (ПД) [МосБиржа, GROSS]
+# also add "IRDIVTR" to "live_tickers" and run sync
+# { "name": "Индекс ДОХОДЪ дивидендных акций РФ (ПД)", "column": "json:IRDIVTR", "ticker": "IRDIVTR" },
+# IRGROTR  RUB  Индекс ДОХОДЪ акций роста РФ (ПД) [МосБиржа, GROSS]
+# also add "IRGROTR" to "live_tickers" and run sync
+# { "name": "Индекс ДОХОДЪ акций роста РФ (ПД)", "column": "json:IRGROTR", "ticker": "IRGROTR" },
+# MCF2TR  RUB  Индекс МосБиржи 2 (ПД [МосБиржа, GROSS]
+# also add "MCF2TR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи 2 (ПД", "column": "json:MCF2TR", "ticker": "MCF2TR" },
+# MCF2TRN  RUB  Индекс МосБиржи 2 (ПД [МосБиржа, NET]
+# also add "MCF2TRN" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи 2 (ПД", "column": "json:MCF2TRN", "ticker": "MCF2TRN" },
+# MCF2TRR  RUB  Индекс МосБиржи 2 (ПД [МосБиржа, NET]
+# also add "MCF2TRR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи 2 (ПД", "column": "json:MCF2TRR", "ticker": "MCF2TRR" },
+# MCFTR  RUB  Индекс МосБиржи (ПД [МосБиржа, GROSS]
+# also add "MCFTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи (ПД", "column": "json:MCFTR", "ticker": "MCFTR" },
+# MCFTRN  RUB  Индекс МосБиржи (ПД [МосБиржа, NET]
+# also add "MCFTRN" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи (ПД", "column": "json:MCFTRN", "ticker": "MCFTRN" },
+# MCFTRR  RUB  Индекс МосБиржи (ПД [МосБиржа, NET]
+# also add "MCFTRR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи (ПД", "column": "json:MCFTRR", "ticker": "MCFTRR" },
+# MCXSM  RUB  Индекс МосБиржи средней и малой капитализации (ценовой) [МосБиржа, PRICE]
+# also add "MCXSM" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи средней и малой капитализации (ценовой)", "column": "json:MCXSM", "ticker": "MCXSM" },
+# MEBCTR  RUB  Индекс МосБиржи голубых фишек (ПД [МосБиржа, GROSS]
+# also add "MEBCTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи голубых фишек (ПД", "column": "json:MEBCTR", "ticker": "MEBCTR" },
+# MESMTR  RUB  Индекс МосБиржи средней и малой капитализации (ПД [МосБиржа, GROSS]
+# also add "MESMTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи средней и малой капитализации (ПД", "column": "json:MESMTR", "ticker": "MESMTR" },
+# MESMTRR  RUB  Индекс МосБиржи средней и малой капитализации (ПД [МосБиржа, NET]
+# also add "MESMTRR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи средней и малой капитализации (ПД", "column": "json:MESMTRR", "ticker": "MESMTRR" },
+# MIPOTR  RUB  Индекс МосБиржи IPO (ПД [МосБиржа, GROSS]
+# also add "MIPOTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи IPO (ПД", "column": "json:MIPOTR", "ticker": "MIPOTR" },
+# MRBCTR  RUB  Индекс МосБиржи 15 (ПД [МосБиржа, GROSS]
+# also add "MRBCTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи 15 (ПД", "column": "json:MRBCTR", "ticker": "MRBCTR" },
+# MREF  RUB  Индекс МосБиржи фондов недвижимости (ценовой) [МосБиржа, PRICE]
+# also add "MREF" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи фондов недвижимости (ценовой)", "column": "json:MREF", "ticker": "MREF" },
+# --- live tickers ---
+# MREFTR  RUB  Индекс МосБиржи фондов недвижимости (ПД) [МосБиржа, GROSS]
+# also add "MREFTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи фондов недвижимости (ПД)", "column": "json:MREFTR", "ticker": "MREFTR" },
+# MRSVT  RUB  Индекс МосБиржи - РСПП Вектор устойчивого развития (ПД [МосБиржа, GROSS]
+# also add "MRSVT" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи - РСПП Вектор устойчивого развития (ПД", "column": "json:MRSVT", "ticker": "MRSVT" },
+# MXSHARTR  RUB  Индекс МосБиржи Исламских инвестиций (ПД [МосБиржа, GROSS]
+# also add "MXSHARTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи Исламских инвестиций (ПД", "column": "json:MXSHARTR", "ticker": "MXSHARTR" },
+# RGBI  RUB  Индекс МосБиржи государственных облигаций (ценовой) [МосБиржа, PRICE]
+# also add "RGBI" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (ценовой)", "column": "json:RGBI", "ticker": "RGBI" },
+# RGBITR  RUB  Индекс МосБиржи государственных облигаций (ПД) [МосБиржа, GROSS]
+# also add "RGBITR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (ПД)", "column": "json:RGBITR", "ticker": "RGBITR" },
+# RTSTRN  USD  Индекс РТС (ПД [МосБиржа, NET]
+# also add "RTSTRN" to "live_tickers" and run sync
+# { "name": "Индекс РТС (ПД", "column": "json:RTSTRN", "ticker": "RTSTRN" },
+# RUABICP  RUB  Композитный индекс облигаций (ценовой) [МосБиржа, PRICE]
+# also add "RUABICP" to "live_tickers" and run sync
+# { "name": "Композитный индекс облигаций (ценовой)", "column": "json:RUABICP", "ticker": "RUABICP" },
+# RUABITR  RUB  Композитный индекс облигаций (ПД) [МосБиржа, GROSS]
+# also add "RUABITR" to "live_tickers" and run sync
+# { "name": "Композитный индекс облигаций (ПД)", "column": "json:RUABITR", "ticker": "RUABITR" },
+# RUCBCPNS  RUB  Индекс МосБиржи корпоративных облигаций (ценовой) [МосБиржа, PRICE]
+# also add "RUCBCPNS" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций (ценовой)", "column": "json:RUCBCPNS", "ticker": "RUCBCPNS" },
+# RUCBICP  RUB  Индекс МосБиржи корпоративных облигаций (ценовой) [МосБиржа, PRICE]
+# also add "RUCBICP" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций (ценовой)", "column": "json:RUCBICP", "ticker": "RUCBICP" },
+# RUCBICP1Y  RUB  Индекс МосБиржи корпоративных облигаций ≤1 года (ценовой) [МосБиржа, PRICE]
+# also add "RUCBICP1Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций ≤1 года (ценовой)", "column": "json:RUCBICP1Y", "ticker": "RUCBICP1Y" },
+# RUCBITR  RUB  Индекс МосБиржи корпоративных облигаций (ПД) [МосБиржа, GROSS]
+# also add "RUCBITR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций (ПД)", "column": "json:RUCBITR", "ticker": "RUCBITR" },
+# RUCBITR1Y  RUB  Индекс МосБиржи корпоративных облигаций ≤1 года (ПД) [МосБиржа, GROSS]
+# also add "RUCBITR1Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций ≤1 года (ПД)", "column": "json:RUCBITR1Y", "ticker": "RUCBITR1Y" },
+# RUCBITRBB  RUB  Индекс МосБиржи корпоративных облигаций >1 года [МосБиржа, GROSS]
+# also add "RUCBITRBB" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций >1 года", "column": "json:RUCBITRBB", "ticker": "RUCBITRBB" },
+# RUCBITRBBB3Y  RUB  Индекс МосБиржи корпоративных облигаций 1-3 года [МосБиржа, GROSS]
+# also add "RUCBITRBBB3Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций 1-3 года", "column": "json:RUCBITRBBB3Y", "ticker": "RUCBITRBBB3Y" },
+# RUCBTR2A3A3Y  RUB  Индекс МосБиржи корпоративных облигаций 1-3 года [МосБиржа, GROSS]
+# also add "RUCBTR2A3A3Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций 1-3 года", "column": "json:RUCBTR2A3A3Y", "ticker": "RUCBTR2A3A3Y" },
+# RUCBTR3Y  RUB  Индекс МосБиржи корпоративных облигаций 1-3 года (ПД) [МосБиржа, GROSS]
+# also add "RUCBTR3Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций 1-3 года (ПД)", "column": "json:RUCBTR3Y", "ticker": "RUCBTR3Y" },
+# RUCBTR3YNS  RUB  Индекс МосБиржи корпоративных облигаций 1-3 года (ПД) [МосБиржа, GROSS]
+# also add "RUCBTR3YNS" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций 1-3 года (ПД)", "column": "json:RUCBTR3YNS", "ticker": "RUCBTR3YNS" },
+# RUCBTRNS  RUB  Индекс МосБиржи корпоративных облигаций (ПД) [МосБиржа, GROSS]
+# also add "RUCBTRNS" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных облигаций (ПД)", "column": "json:RUCBTRNS", "ticker": "RUCBTRNS" },
+# RUCEU  USD  Индекс МосБиржи корпоративных российских еврооблигаций (ПД) [МосБиржа, GROSS]
+# also add "RUCEU" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи корпоративных российских еврооблигаций (ПД)", "column": "json:RUCEU", "ticker": "RUCEU" },
+# RUCNYTR  CNY  Индекс МосБиржи облигаций [МосБиржа, GROSS]
+# also add "RUCNYTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи облигаций", "column": "json:RUCNYTR", "ticker": "RUCNYTR" },
+# RUEU10  USD  Индекс МосБиржи российских облигаций [МосБиржа, GROSS]
+# also add "RUEU10" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи российских облигаций", "column": "json:RUEU10", "ticker": "RUEU10" },
+# RUEUESG  USD  Индекс МосБиржи российских корпоративных еврооблигаций РСХБ – РСПП – Вектор устойчивого развития (ПД) [МосБиржа, GROSS]
+# also add "RUEUESG" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи российских корпоративных еврооблигаций РСХБ – РСПП – Вектор устойчивого развития (ПД)", "column": "json:RUEUESG", "ticker": "RUEUESG" },
+# RUEYBCSTR  RUB  Индекс МосБиржи облигаций повышенной доходности (ПД) [МосБиржа, GROSS]
+# also add "RUEYBCSTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи облигаций повышенной доходности (ПД)", "column": "json:RUEYBCSTR", "ticker": "RUEYBCSTR" },
+# RUFLBICP  RUB  Индекс МосБиржи облигаций с переменным купоном (ценовой) [МосБиржа, PRICE]
+# also add "RUFLBICP" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи облигаций с переменным купоном (ценовой)", "column": "json:RUFLBICP", "ticker": "RUFLBICP" },
+# RUFLBITR  RUB  Индекс МосБиржи облигаций с переменным купоном (ПД) [МосБиржа, GROSS]
+# also add "RUFLBITR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи облигаций с переменным купоном (ПД)", "column": "json:RUFLBITR", "ticker": "RUFLBITR" },
+# RUFLGBICP  RUB  Индекс МосБиржи ОФЗ-ПК (ценовой) [МосБиржа, PRICE]
+# also add "RUFLGBICP" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи ОФЗ-ПК (ценовой)", "column": "json:RUFLGBICP", "ticker": "RUFLGBICP" },
+# RUFLGBITR  RUB  Индекс МосБиржи ОФЗ-ПК (ПД) [МосБиржа, GROSS]
+# also add "RUFLGBITR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи ОФЗ-ПК (ПД)", "column": "json:RUFLGBITR", "ticker": "RUFLGBITR" },
+# RUGBICP1Y  RUB  Индекс МосБиржи государственных облигаций (≤1 года [МосБиржа, PRICE]
+# also add "RUGBICP1Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (≤1 года", "column": "json:RUGBICP1Y", "ticker": "RUGBICP1Y" },
+# RUGBICP3Y  RUB  Индекс МосБиржи государственных облигаций (1-3 года [МосБиржа, PRICE]
+# also add "RUGBICP3Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (1-3 года", "column": "json:RUGBICP3Y", "ticker": "RUGBICP3Y" },
+# RUGBINFCP  RUB  Индекс МосБиржи ОФЗ-ИН (ценовой) [МосБиржа, PRICE]
+# also add "RUGBINFCP" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи ОФЗ-ИН (ценовой)", "column": "json:RUGBINFCP", "ticker": "RUGBINFCP" },
+# RUGBINFTR  RUB  Индекс МосБиржи ОФЗ-ИН (ПД) [МосБиржа, GROSS]
+# also add "RUGBINFTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи ОФЗ-ИН (ПД)", "column": "json:RUGBINFTR", "ticker": "RUGBINFTR" },
+# RUGBITR1Y  RUB  Индекс МосБиржи государственных облигаций (≤1 года [МосБиржа, GROSS]
+# also add "RUGBITR1Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (≤1 года", "column": "json:RUGBITR1Y", "ticker": "RUGBITR1Y" },
+# RUGBITR3Y  RUB  Индекс МосБиржи государственных облигаций (1-3 года [МосБиржа, GROSS]
+# also add "RUGBITR3Y" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи государственных облигаций (1-3 года", "column": "json:RUGBITR3Y", "ticker": "RUGBITR3Y" },
+# RUGOLD  RUB  Индекс МосБиржи аффинированного золота [МосБиржа, NOT_APPLICABLE]
+# also add "RUGOLD" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи аффинированного золота", "column": "json:RUGOLD", "ticker": "RUGOLD" },
+# RURPLRUBCP  RUB  Индекс МосБиржи замещающих облигаций (ценовой) [МосБиржа, PRICE]
+# also add "RURPLRUBCP" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи замещающих облигаций (ценовой)", "column": "json:RURPLRUBCP", "ticker": "RURPLRUBCP" },
+# RURPLRUBTR  RUB  Индекс МосБиржи замещающих облигаций (ПД) [МосБиржа, GROSS]
+# also add "RURPLRUBTR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи замещающих облигаций (ПД)", "column": "json:RURPLRUBTR", "ticker": "RURPLRUBTR" },
+# RUSFAR  RUB  Индекс МосБиржи справедливой стоимости денег [МосБиржа, NOT_APPLICABLE]
+# also add "RUSFAR" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи справедливой стоимости денег", "column": "json:RUSFAR", "ticker": "RUSFAR" },
+# RUSFARCNY  CNY  Индекс МосБиржи справедливой стоимости денег в юанях [МосБиржа, NOT_APPLICABLE]
+# also add "RUSFARCNY" to "live_tickers" and run sync
+# { "name": "Индекс МосБиржи справедливой стоимости денег в юанях", "column": "json:RUSFARCNY", "ticker": "RUSFARCNY" },
+# SP500  USD  Индекс S&P 500 акций крупной капитализации США (ценовой) [S&P, PRICE]
+# also add "SP500" to "live_tickers" and run sync
+# { "name": "Индекс S&P 500 акций крупной капитализации США (ценовой)", "column": "json:SP500", "ticker": "SP500" },
+# SP500TR  USD  Индекс S&P 500 акций крупной капитализации США (ПД) [S&P, GROSS]
+# also add "SP500TR" to "live_tickers" and run sync
+# { "name": "Индекс S&P 500 акций крупной капитализации США (ПД)", "column": "json:SP500TR", "ticker": "SP500TR" },
+# USDRUB  RUB  Курс доллара США $ к рублю [Мосбиржа/ЦБ, NOT_APPLICABLE]
+# also add "USDRUB" to "live_tickers" and run sync
+# { "name": "Курс доллара США $ к рублю", "column": "json:USDRUB", "ticker": "USDRUB" },
+#
+# uncomment a pair (or write your own) in /d/my/sources/investment-portfolio-optimizer/capital_gain/config_sources.json
