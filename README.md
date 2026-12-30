@@ -12,7 +12,39 @@ This simple script will simulate rebalancing portfolios with given set of assets
   with runtime and dev tools from [pyproject.toml](pyproject.toml). All commands below
   assume uv (`uv run ...` works identically to the provided `*.sh` scripts).
 
-- Save market data into [configs/config_returns.csv](configs/config_returns.csv) file. Each row is one rebalancing period, each column is revenue from corresponding asset. Look at example file for details.
+- Get market data into [configs/config_returns.csv](configs/config_returns.csv): each row
+  is one rebalancing period (a year or a month), each column is revenue from a
+  corresponding asset. Two ways, pick one:
+
+  **Bring your own data.** Copy
+  [configs/config_returns.csv.example](configs/config_returns.csv.example) over and fill
+  it in from any source you trust. The optimizer does not care where the numbers came
+  from; keep line endings LF. This is the shortest path to your first graph.
+
+  **Import from [capital-gain.ru](https://capital-gain.ru)** using the bundled importer.
+  The imported asset set is *configured, not hardcoded*: the columns and their source
+  series live in [capital_gain/config_sources.json](capital_gain/config_sources.json)
+  (and [capital_gain/config_sources_monthly.json](capital_gain/config_sources_monthly.json)
+  for the monthly grid). The available `"column"` values are the header of
+  [capital_gain/cache/annual_assets.csv](capital_gain/cache/annual_assets.csv) - site
+  series like `mcftr_rub_growth`; [capital_gain/names.json](capital_gain/names.json)
+  gives a human-readable name for each. The files checked into this repo reflect the
+  owner's picks (mostly Russian assets, inflation-adjusted), so **edit them first** -
+  keep the columns you actually invest in and the projection shortens to the history
+  they share. Then run one of:
+
+  ```
+  ./update-market-data.sh          # annual rebalancing grid
+  ./update-market-data.sh month    # monthly grid (rebalancing "by salary")
+  ```
+
+  The script syncs the site's data, shows a review gate comparing the new projection
+  against your current file, and only rewrites it after you confirm. It refuses to
+  overwrite a file whose grid does not match the mode. The underlying primitives are
+  `uv run python -m capital_gain sync|emit|check` - see
+  [Updating market data from capital-gain.ru](#updating-market-data-from-capital-gainru)
+  for details (asset list, tickers, nominal vs real returns).
+
 - Open [configs/config_colors.json](configs/config_colors.json) and edit asset colors to your taste. Colors are defined by floating-point RGB values in range [0, 1].
 - Open [configs/config_portfolios.json](configs/config_portfolios.json) and add portfolios that you'd like to plot at all times, they will be marked with an `X` on plots.
 - Run `./run-optimizer.sh` (i.e. `uv run python -m modules.optimizer`) with parameters:
@@ -61,7 +93,13 @@ Everything runs through uv; the GitHub workflows execute the very same scripts:
   in [capital_gain/config_sources.json](capital_gain/config_sources.json).
 - `python -m capital_gain check` compares the generated projection with `configs/config_returns.csv`
   and fails if any cell moved more than `--tolerance` percentage points (default 1.5).
-  Use it as a review gate before overwriting your data file.
+  Use it as a review gate before overwriting your data file. Exit codes: `0` within
+  tolerance, `1` differences to review, `2` nothing to compare (missing file, unreadable
+  data or a different period grid) - `update-market-data.sh` treats `2` as a hard stop.
+
+To keep an annual and a monthly file side by side, emit to a separate path
+(`emit --aggregate=month --output configs/config_returns_monthly.csv`) and point the
+optimizer at it with `--config-returns`.
 
 All three steps at once: `./update-market-data.sh` - annual grid by default,
 `./update-market-data.sh month` for the monthly one (sync, check, confirm, emit,
