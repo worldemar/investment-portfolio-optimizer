@@ -169,6 +169,8 @@ config_returns.csv
 !configs/**
 !test/**/config_*.json
 !test/**/config_returns.csv
+# capital_gain source configs are the importer's schema - part of the code
+!capital_gain/config_*.json
 
 # coverage measurement artifacts
 .coverage
