@@ -5,7 +5,7 @@ description = "Brute-force investment portfolio rebalancing simulator with conve
 requires-python = ">=3.12"
 dependencies = [
     "matplotlib==3.10.8",
-    "numpy==2.5.5",
+    "numpy==2.6.0",
     "scipy==1.18.1",
 ]
 
